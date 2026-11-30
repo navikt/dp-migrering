@@ -262,7 +262,7 @@ class MigreringMediator(
     fun hentMigreringHendelse(hendelseId: Long): Pair<String, MigreringHendelseResponse>? {
         val hendelse = migreringRepository.hentMigreringHendels(hendelseId) ?: return null
 
-        return when (hendelse.hendelse) {
+        return when (hendelse.hendelse.lowercase()) {
             "migrering_startet" -> {
                 hendelse.ident to
                     MigreringStartetHendelseResponse(
