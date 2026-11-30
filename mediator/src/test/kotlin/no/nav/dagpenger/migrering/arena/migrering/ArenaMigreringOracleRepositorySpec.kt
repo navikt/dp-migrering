@@ -24,9 +24,6 @@ class ArenaMigreringOracleRepositorySpec :
                 migreringsdata.personopplysninger.isNotEmpty() shouldBe true
                 migreringsdata.personFodselsdatoMigrering.isNotEmpty() shouldBe true
                 migreringsdata.rettighetstype.isNotEmpty() shouldBe true
-                migreringsdata.forbrukteDagerDP.isNotEmpty() shouldBe true
-                migreringsdata.forbrukteDagerPERM.isNotEmpty() shouldBe true
-                migreringsdata.forbrukteDagerFISK.isNotEmpty() shouldBe true
                 migreringsdata.tidsbegrensetVedtak.isNotEmpty() shouldBe false
             }
         }

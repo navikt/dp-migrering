@@ -259,27 +259,6 @@ class ArenaMigreringOracleRepository(
         return select
     }
 
-    override fun hentAntallForbrukteDagerDP(sakId: Int): List<ArenaSakMigrering.ArenaForbrukteDagerMigrering> {
-        val select =
-            select(
-                // language=oracle
-                """
-                SELECT 'ForbrukteDagerDP' AS kolonne
-                     , 42                 AS verdi
-                     , SYSDATE            AS mod_dato
-                FROM   dual
-                """.trimIndent(),
-                mapOf("sakId" to sakId),
-            ) { row ->
-                ArenaSakMigrering.ArenaForbrukteDagerMigrering(
-                    kode = row.string("kolonne"),
-                    verdi = row.string("verdi"),
-                    gyldigFra = row.localDate("mod_dato"),
-                )
-            }
-        return select
-    }
-
     override fun hentGjenstaendeTeller(sakId: Int): List<ArenaSakMigrering.ArenaGjenstaendeTellerMigrering> {
         val select =
             select(
@@ -332,48 +311,6 @@ class ArenaMigreringOracleRepository(
                 ArenaSakMigrering.ArenaInitiellTellerMigrering(
                     kode = row.string("kolonne"),
                     kodetype = row.string("kvotetypekode"),
-                    verdi = row.string("verdi"),
-                    gyldigFra = row.localDate("mod_dato"),
-                )
-            }
-        return select
-    }
-
-    override fun hentAntallForbrukteDagerFISK(sakId: Int): List<ArenaSakMigrering.ArenaForbrukteDagerMigrering> {
-        val select =
-            select(
-                // language=oracle
-                """
-                SELECT 'ForbrukteDagerFISK' AS kolonne
-                     , 0                    AS verdi
-                     , SYSDATE              AS mod_dato
-                FROM   dual
-                """.trimIndent(),
-                mapOf("sakId" to sakId),
-            ) { row ->
-                ArenaSakMigrering.ArenaForbrukteDagerMigrering(
-                    kode = row.string("kolonne"),
-                    verdi = row.string("verdi"),
-                    gyldigFra = row.localDate("mod_dato"),
-                )
-            }
-        return select
-    }
-
-    override fun hentAntallForbrukteDagerPERM(sakId: Int): List<ArenaSakMigrering.ArenaForbrukteDagerMigrering> {
-        val select =
-            select(
-                // language=oracle
-                """
-                SELECT 'ForbrukteDagerPERM' AS kolonne
-                     , 0                    AS verdi
-                     , SYSDATE              AS mod_dato
-                FROM   dual
-                """.trimIndent(),
-                mapOf("sakId" to sakId),
-            ) { row ->
-                ArenaSakMigrering.ArenaForbrukteDagerMigrering(
-                    kode = row.string("kolonne"),
                     verdi = row.string("verdi"),
                     gyldigFra = row.localDate("mod_dato"),
                 )
