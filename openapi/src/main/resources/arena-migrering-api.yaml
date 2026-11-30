@@ -336,6 +336,7 @@ components:
         - forsørgeransvar
         #- begrunnelse
         - kvalifiserer
+        
     OpplysningVerdiType:
       anyOf:
         - $ref: '#/components/schemas/PengeVerdi'
@@ -345,6 +346,131 @@ components:
         - $ref: '#/components/schemas/UlidVerdi'
         - $ref: '#/components/schemas/DesimaltallVerdi'
         - $ref: '#/components/schemas/BoolskVerdi'
+
+    TypetOpplysningVerdi:
+      oneOf:
+        - $ref: '#/components/schemas/TekstOpplysningVerdi'
+        - $ref: '#/components/schemas/DatoOpplysningVerdi'
+        - $ref: '#/components/schemas/HeltallOpplysningVerdi'
+        - $ref: '#/components/schemas/DesimaltallOpplysningVerdi'
+        - $ref: '#/components/schemas/PengeOpplysningVerdi'
+        - $ref: '#/components/schemas/BoolskOpplysningVerdi'
+        - $ref: '#/components/schemas/BarnOpplysningVerdi'
+        - $ref: '#/components/schemas/UlidOpplysningVerdi'
+        - $ref: '#/components/schemas/PeriodeOpplysningVerdi'
+      discriminator:
+        propertyName: datatype
+        mapping:
+          tekst: '#/components/schemas/TekstOpplysningVerdi'
+          inntekt: '#/components/schemas/TekstOpplysningVerdi'
+          dato: '#/components/schemas/DatoOpplysningVerdi'
+          heltall: '#/components/schemas/HeltallOpplysningVerdi'
+          desimaltall: '#/components/schemas/DesimaltallOpplysningVerdi'
+          penger: '#/components/schemas/PengeOpplysningVerdi'
+          boolsk: '#/components/schemas/BoolskOpplysningVerdi'
+          barn: '#/components/schemas/BarnOpplysningVerdi'
+          ulid: '#/components/schemas/UlidOpplysningVerdi'
+          periode: '#/components/schemas/PeriodeOpplysningVerdi'
+
+    TekstOpplysningVerdi:
+      type: object
+      required: [datatype, verdi]
+      properties:
+        datatype:
+          type: string
+          enum: [tekst, inntekt]
+        verdi:
+          $ref: '#/components/schemas/TekstVerdi'
+
+    DatoOpplysningVerdi:
+      type: object
+      required: [datatype, verdi]
+      properties:
+        datatype:
+          type: string
+          enum: [dato]
+        verdi:
+          $ref: '#/components/schemas/DatoVerdi'
+
+    HeltallOpplysningVerdi:
+      type: object
+      required: [datatype, verdi]
+      properties:
+        datatype:
+          type: string
+          enum: [heltall]
+        verdi:
+          $ref: '#/components/schemas/HeltallVerdi'
+
+    DesimaltallOpplysningVerdi:
+      type: object
+      required: [datatype, verdi]
+      properties:
+        datatype:
+          type: string
+          enum: [desimaltall]
+        verdi:
+          $ref: '#/components/schemas/DesimaltallVerdi'
+        enhet:
+          type: string
+          enum: [timer, prosent, G, dager, uker, måneder, år]
+
+    PengeOpplysningVerdi:
+      type: object
+      required: [datatype, verdi]
+      properties:
+        datatype:
+          type: string
+          enum: [penger]
+        verdi:
+          $ref: '#/components/schemas/PengeVerdi'
+
+    BoolskOpplysningVerdi:
+      type: object
+      required: [datatype, verdi]
+      properties:
+        datatype:
+          type: string
+          enum: [boolsk]
+        verdi:
+          $ref: '#/components/schemas/BoolskVerdi'
+
+    BarnOpplysningVerdi:
+      type: object
+      required: [datatype, verdi]
+      properties:
+        datatype:
+          type: string
+          enum: [barn]
+        verdi:
+          $ref: '#/components/schemas/Barneliste'
+        søknadBarnId:
+          type: string
+          format: uuid
+
+    UlidOpplysningVerdi:
+      type: object
+      required: [datatype, verdi]
+      properties:
+        datatype:
+          type: string
+          enum: [ulid]
+        verdi:
+          $ref: '#/components/schemas/UlidVerdi'
+
+    PeriodeOpplysningVerdi:
+      type: object
+      required: [datatype, fom, tom]
+      properties:
+        datatype:
+          type: string
+          enum: [periode]
+        fom:
+          type: string
+          format: date
+        tom:
+          type: string
+          format: date
 
     MigreringHendelseResponse:
       type: object
@@ -424,7 +550,7 @@ components:
             simulerteOpplysninger:
               type: array
               items:
-                $ref: '#/components/schemas/OpplysningResponse'
+                $ref: '#/components/schemas/TypetOpplysningResponse'
 
     MigreringSimuleringKontrollResultatHendelseResponse:
       allOf:
@@ -455,7 +581,18 @@ components:
             opplysninger:
               type: array
               items:
-                $ref: '#/components/schemas/OpplysningResponse'
+                $ref: '#/components/schemas/TypetOpplysningResponse'
+
+    TypetOpplysningResponse:
+      type: object
+      properties:
+        navn:
+          type: string
+        verdi:
+          $ref: '#/components/schemas/TypetOpplysningVerdi'
+        uuid:
+          type: string
+          format: uuid
 
     ManglendeOpplysningResponse:
       type: object

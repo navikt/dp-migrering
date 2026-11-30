@@ -30,6 +30,9 @@ import no.nav.dagpenger.arena.migrering.api.models.MigreringSimuleringResultatHe
 import no.nav.dagpenger.arena.migrering.api.models.MigreringStartetHendelseResponse
 import no.nav.dagpenger.arena.migrering.api.models.OpplysningKontrollResultatResponse
 import no.nav.dagpenger.arena.migrering.api.models.OpplysningResponse
+import no.nav.dagpenger.arena.migrering.api.models.TypetOpplysningResponse
+import no.nav.dagpenger.arena.migrering.api.models.TypetOpplysningVerdi
+import no.nav.dagpenger.behandling.api.models.OpplysningsverdiDTO
 import no.nav.dagpenger.migrering.arena.migrering.meldinger.BehandlingOpprettetMeldingV1
 import no.nav.dagpenger.migrering.arena.migrering.meldinger.ForslagTilBehandlingsresultatMeldingV1
 import no.nav.dagpenger.migrering.arena.migrering.meldinger.KafkaMeldingV1
@@ -42,6 +45,7 @@ import no.nav.dagpenger.migrering.arena.migrering.meldinger.MigreringStartetMeld
 import no.nav.dagpenger.migrering.arena.migrering.meldinger.MottattMelding
 import no.nav.dagpenger.migrering.arena.migrering.opplysninger.Opplysning
 import no.nav.dagpenger.migrering.arena.migrering.opplysninger.Opplysninger.aktiveProdusenter
+import no.nav.dagpenger.migrering.objectMapper
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.UUID
@@ -395,9 +399,9 @@ class MigreringMediator(
                         simulerteOpplysninger =
                             melding.simulerteOpplysninger.map {
                                 val opplysning = it.perioder.first()
-                                OpplysningResponse(
+                                TypetOpplysningResponse(
                                     navn = it.navn,
-                                    verdi = opplysning.verdi,
+                                    verdi = opplysning.verdi.tilRespons(),
                                     uuid = it.opplysningTypeId,
                                 )
                             },
@@ -461,9 +465,9 @@ class MigreringMediator(
                         opplysninger =
                             melding.opplysninger.map {
                                 val opplysning = it.perioder.first()
-                                OpplysningResponse(
+                                TypetOpplysningResponse(
                                     navn = it.navn,
-                                    verdi = opplysning.verdi,
+                                    verdi = opplysning.verdi.tilRespons(),
                                     uuid = it.opplysningTypeId,
                                 )
                             },
@@ -480,3 +484,5 @@ class MigreringMediator(
 
     fun hentMigreringerForSak(sakId: Int): List<Migrering> = migreringRepository.hentMigreringerForSak(sakId)
 }
+
+internal fun OpplysningsverdiDTO.tilRespons(): TypetOpplysningVerdi = objectMapper.convertValue(this, TypetOpplysningVerdi::class.java)
