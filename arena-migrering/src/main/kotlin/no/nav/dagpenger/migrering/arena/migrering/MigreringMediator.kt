@@ -246,7 +246,7 @@ class MigreringMediator(
         medling.lagre(
             migreringId = medling.hendelse.migreringId,
             ident = medling.hendelse.ident,
-            opprinnelse = KafkaMeldingV1.KafkaMeldingOpprinnelse.Ekstern,
+            opprinnelse = KafkaMeldingV1.KafkaMeldingOpprinnelse.Intern,
             migreringRepository = migreringRepository,
         )
     }
