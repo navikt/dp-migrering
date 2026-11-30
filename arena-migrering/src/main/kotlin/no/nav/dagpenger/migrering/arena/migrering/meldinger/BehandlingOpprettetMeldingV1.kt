@@ -37,6 +37,12 @@ internal data class BehandlingOpprettetMeldingV1(
                 .with(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
                 .readValue(packet.toJson())
 
+        fun fra(json: String): BehandlingOpprettetMeldingV1 =
+            objectMapper
+                .readerFor(BehandlingOpprettetMeldingV1::class.java)
+                .with(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
+                .readValue(json)
+
         fun ny(
             ident: String,
             behandlingId: UUID,

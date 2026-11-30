@@ -377,6 +377,8 @@ components:
           migrering_avbrutt: '#/components/schemas/MigreringAvbruttHendelseResponse'
           migrering_simulering_resultat: '#/components/schemas/MigreringSimuleringResultatHendelseResponse'
           migrering_simulering_kontroll_resultat: '#/components/schemas/MigreringSimuleringKontrollResultatHendelseResponse'
+          behandling_opprettet: '#/components/schemas/BehandlingOpprettetHendelseResponse'
+          forslag_til_behandlingsresultat: '#/components/schemas/ForslagTilBehandlingsresultatHendelseResponse'
 
     MigreringStartetHendelseResponse:
       allOf:
@@ -437,7 +439,23 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/OpplysningKontrollResultatResponse'
-
+    BehandlingOpprettetHendelseResponse:
+      allOf:
+        - $ref: '#/components/schemas/MigreringHendelseResponse'
+        - type: object
+          properties:
+            behandlingId:
+              type: string
+              format: uuid
+    ForslagTilBehandlingsresultatHendelseResponse:
+      allOf:
+        - $ref: '#/components/schemas/MigreringHendelseResponse'
+        - type: object
+          properties:
+            opplysninger:
+              type: array
+              items:
+                $ref: '#/components/schemas/OpplysningResponse'
 
     ManglendeOpplysningResponse:
       type: object

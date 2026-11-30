@@ -18,6 +18,8 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import no.nav.dagpenger.arena.migrering.api.models.BehandlingOpprettetHendelseResponse
+import no.nav.dagpenger.arena.migrering.api.models.ForslagTilBehandlingsresultatHendelseResponse
 import no.nav.dagpenger.arena.migrering.api.models.ManglendeOpplysningResponse
 import no.nav.dagpenger.arena.migrering.api.models.MigreringAvbruttHendelseResponse
 import no.nav.dagpenger.arena.migrering.api.models.MigreringHendelseResponse
@@ -408,6 +410,40 @@ class MigreringMediator(
                                     ok = it.ok,
                                     dpSakVerdi = it.dpSakVerdi,
                                     arenaVerdi = it.arenaVerdi,
+                                )
+                            },
+                    )
+            }
+
+            BehandlingOpprettetMeldingV1.EVENT_NAME -> {
+                val melding = BehandlingOpprettetMeldingV1.fra(hendelse.data)
+                hendelse.ident to
+                    BehandlingOpprettetHendelseResponse(
+                        id = hendelse.id,
+                        meldingId = hendelse.meldingId,
+                        tidspunkt = hendelse.tidspunkt,
+                        opprinnelse = hendelse.opprinnelse,
+                        hendelse = hendelse.hendelse,
+                        behandlingId = melding.behandlingId,
+                    )
+            }
+
+            ForslagTilBehandlingsresultatMeldingV1.EVENT_NAME -> {
+                val melding = ForslagTilBehandlingsresultatMeldingV1.fra(hendelse.data)
+                hendelse.ident to
+                    ForslagTilBehandlingsresultatHendelseResponse(
+                        id = hendelse.id,
+                        meldingId = hendelse.meldingId,
+                        tidspunkt = hendelse.tidspunkt,
+                        opprinnelse = hendelse.opprinnelse,
+                        hendelse = hendelse.hendelse,
+                        opplysninger =
+                            melding.opplysninger.map {
+                                val opplysning = it.perioder.first()
+                                OpplysningResponse(
+                                    navn = it.navn,
+                                    verdi = opplysning.verdi,
+                                    uuid = it.opplysningTypeId,
                                 )
                             },
                     )

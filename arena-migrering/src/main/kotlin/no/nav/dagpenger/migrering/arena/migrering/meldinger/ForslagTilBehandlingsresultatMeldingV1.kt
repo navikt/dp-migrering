@@ -3,7 +3,7 @@ package no.nav.dagpenger.migrering.arena.migrering.meldinger
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.github.navikt.tbd_libs.rapids_and_rivers.JsonMessage
-import no.nav.dagpenger.behandling.api.models.OpplysningDTO
+import no.nav.dagpenger.behandling.api.models.OpplysningerDTO
 import no.nav.dagpenger.migrering.objectMapper
 import no.nav.dagpenger.uuid.UUIDv7
 import tools.jackson.databind.DeserializationFeature
@@ -24,7 +24,7 @@ internal data class ForslagTilBehandlingsresultatMeldingV1(
     override val ident: String,
     val behandlingId: UUID,
     val behandletHendelse: BehandletHendelse,
-    val opplysninger: List<OpplysningDTO>,
+    val opplysninger: List<OpplysningerDTO>,
 ) : BehandlingMeldingV1 {
     init {
         require(navn == EVENT_NAME) { "Forventet eventnavn $EVENT_NAME" }
@@ -39,11 +39,17 @@ internal data class ForslagTilBehandlingsresultatMeldingV1(
                 .with(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
                 .readValue(packet.toJson())
 
+        fun fra(json: String): ForslagTilBehandlingsresultatMeldingV1 =
+            objectMapper
+                .readerFor(ForslagTilBehandlingsresultatMeldingV1::class.java)
+                .with(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
+                .readValue(json)
+
         fun ny(
             ident: String,
             behandlingId: UUID,
             behandletHendelse: BehandletHendelse,
-            opplysninger: List<OpplysningDTO>,
+            opplysninger: List<OpplysningerDTO>,
         ): ForslagTilBehandlingsresultatMeldingV1 =
             ForslagTilBehandlingsresultatMeldingV1(
                 id = UUIDv7.ny(),
