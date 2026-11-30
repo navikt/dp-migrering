@@ -43,6 +43,12 @@ internal data class MigreringSimuleringKontrollResultatMeldingV1(
                 .with(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
                 .readValue(packet.toJson())
 
+        fun fra(json: String): MigreringSimuleringKontrollResultatMeldingV1 =
+            objectMapper
+                .readerFor(MigreringSimuleringKontrollResultatMeldingV1::class.java)
+                .with(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
+                .readValue(json)
+
         fun fra(
             kilde: MigreringSimuleringResultatMeldingV1,
             ok: List<OpplysningKontrollResultat>,

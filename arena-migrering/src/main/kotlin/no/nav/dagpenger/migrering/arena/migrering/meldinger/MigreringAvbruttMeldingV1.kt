@@ -56,6 +56,12 @@ internal data class MigreringAvbruttMeldingV1(
                 .with(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
                 .readValue(packet.toJson())
 
+        fun fra(json: String): MigreringAvbruttMeldingV1 =
+            objectMapper
+                .readerFor(MigreringAvbruttMeldingV1::class.java)
+                .with(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
+                .readValue(json)
+
         fun ny(
             ident: String,
             migreringId: UUID,

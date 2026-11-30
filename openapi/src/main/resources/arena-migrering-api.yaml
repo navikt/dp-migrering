@@ -334,10 +334,22 @@ components:
           migrering_startet: '#/components/schemas/MigreringStartetHendelseResponse'
           migrering_manglende_opplysninger: '#/components/schemas/MigreringManglendeOpplysningerHendelseResponse'
           migrering_opplysninger: '#/components/schemas/MigreringOpplysningerHendelseResponse'
+          migrering_avbrutt: '#/components/schemas/MigreringAvbruttHendelseResponse'
+          migrering_simulering_resultat: '#/components/schemas/MigreringSimuleringResultatHendelseResponse'
+          migrering_simulering_kontroll_resultat: '#/components/schemas/MigreringSimuleringKontrollResultatHendelseResponse'
 
     MigreringStartetHendelseResponse:
       allOf:
         - $ref: '#/components/schemas/MigreringHendelseResponse'
+
+    MigreringAvbruttHendelseResponse:
+      allOf:
+        - $ref: '#/components/schemas/MigreringHendelseResponse'
+        - type: object
+          properties:
+            årsak:
+              type: object
+              additionalProperties: true
     MigreringManglendeOpplysningerHendelseResponse:
       allOf:
         - $ref: '#/components/schemas/MigreringHendelseResponse'
@@ -353,14 +365,38 @@ components:
                 $ref: '#/components/schemas/OpplysningResponse'
 
     MigreringOpplysningerHendelseResponse:
-        allOf:
-            - $ref: '#/components/schemas/MigreringHendelseResponse'
-            - type: object
-              properties:
-                opplysninger:
-                  type: array
-                  items:
-                    $ref: '#/components/schemas/OpplysningResponse'
+      allOf:
+        - $ref: '#/components/schemas/MigreringHendelseResponse'
+        - type: object
+          properties:
+            opplysninger:
+              type: array
+              items:
+                $ref: '#/components/schemas/OpplysningResponse'
+
+    MigreringSimuleringResultatHendelseResponse:
+      allOf:
+        - $ref: '#/components/schemas/MigreringHendelseResponse'
+        - type: object
+          properties:
+            simulerteOpplysninger:
+              type: array
+              items:
+                $ref: '#/components/schemas/OpplysningResponse'
+
+    MigreringSimuleringKontrollResultatHendelseResponse:
+      allOf:
+        - $ref: '#/components/schemas/MigreringHendelseResponse'
+        - type: object
+          properties:
+            ok:
+              type: array
+              items:
+                $ref: '#/components/schemas/OpplysningKontrollResultatResponse'
+            feilet:
+              type: array
+              items:
+                $ref: '#/components/schemas/OpplysningKontrollResultatResponse'
 
 
     ManglendeOpplysningResponse:
@@ -381,6 +417,21 @@ components:
         uuid:
           type: string
           format: uuid
+
+    OpplysningKontrollResultatResponse:
+      type: object
+      properties:
+        uuid:
+          type: string
+          format: uuid
+        navn:
+          type: string
+        ok:
+          type: boolean
+        dpSakVerdi:
+          $ref: '#/components/schemas/OpplysningVerdiType'
+        arenaVerdi:
+          $ref: '#/components/schemas/OpplysningVerdiType'
 
     StartMigreringRequest:
       type: object

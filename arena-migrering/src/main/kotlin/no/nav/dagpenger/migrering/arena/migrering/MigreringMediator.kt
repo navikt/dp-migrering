@@ -18,10 +18,14 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import no.nav.dagpenger.arena.migrering.api.models.ManglendeOpplysningResponse
+import no.nav.dagpenger.arena.migrering.api.models.MigreringAvbruttHendelseResponse
 import no.nav.dagpenger.arena.migrering.api.models.MigreringHendelseResponse
 import no.nav.dagpenger.arena.migrering.api.models.MigreringManglendeOpplysningerHendelseResponse
 import no.nav.dagpenger.arena.migrering.api.models.MigreringOpplysningerHendelseResponse
+import no.nav.dagpenger.arena.migrering.api.models.MigreringSimuleringKontrollResultatHendelseResponse
+import no.nav.dagpenger.arena.migrering.api.models.MigreringSimuleringResultatHendelseResponse
 import no.nav.dagpenger.arena.migrering.api.models.MigreringStartetHendelseResponse
+import no.nav.dagpenger.arena.migrering.api.models.OpplysningKontrollResultatResponse
 import no.nav.dagpenger.arena.migrering.api.models.OpplysningResponse
 import no.nav.dagpenger.migrering.arena.migrering.meldinger.BehandlingOpprettetMeldingV1
 import no.nav.dagpenger.migrering.arena.migrering.meldinger.ForslagTilBehandlingsresultatMeldingV1
@@ -274,6 +278,19 @@ class MigreringMediator(
                     )
             }
 
+            "migrering_avbrutt" -> {
+                val melding = MigreringAvbruttMeldingV1.fra(hendelse.data)
+                hendelse.ident to
+                    MigreringAvbruttHendelseResponse(
+                        id = hendelse.id,
+                        meldingId = hendelse.meldingId,
+                        tidspunkt = hendelse.tidspunkt,
+                        opprinnelse = hendelse.opprinnelse,
+                        hendelse = hendelse.hendelse,
+                        årsak = melding.årsak,
+                    )
+            }
+
             "migrering_manglende_opplysninger" -> {
                 val melding = MigreringManglendeOpplysningerMeldingV1.fra(hendelse.data)
                 hendelse.ident to
@@ -316,6 +333,49 @@ class MigreringMediator(
                                     navn = it.navn,
                                     verdi = it.verdi,
                                     uuid = it.uuid,
+                                )
+                            },
+                    )
+            }
+
+            "migrering_simulering_resultat" -> {
+                val melding = MigreringSimuleringResultatMeldingV1.fra(hendelse.data)
+                hendelse.ident to
+                    MigreringSimuleringResultatHendelseResponse(
+                        id = hendelse.id,
+                        meldingId = hendelse.meldingId,
+                        tidspunkt = hendelse.tidspunkt,
+                        opprinnelse = hendelse.opprinnelse,
+                        hendelse = hendelse.hendelse,
+                        simulerteOpplysninger =
+                            melding.simulerteOpplysninger.map {
+                                val opplysning = it.perioder.first()
+                                OpplysningResponse(
+                                    navn = it.navn,
+                                    verdi = opplysning.verdi,
+                                    uuid = it.opplysningTypeId,
+                                )
+                            },
+                    )
+            }
+
+            MigreringSimuleringKontrollResultatMeldingV1.EVENT_NAME -> {
+                val melding = MigreringSimuleringKontrollResultatMeldingV1.fra(hendelse.data)
+                hendelse.ident to
+                    MigreringSimuleringKontrollResultatHendelseResponse(
+                        id = hendelse.id,
+                        meldingId = hendelse.meldingId,
+                        tidspunkt = hendelse.tidspunkt,
+                        opprinnelse = hendelse.opprinnelse,
+                        hendelse = hendelse.hendelse,
+                        ok =
+                            melding.ok.map {
+                                OpplysningKontrollResultatResponse(
+                                    navn = it.navn,
+                                    uuid = it.uuid,
+                                    ok = it.ok,
+                                    dpSakVerdi = it.dpSakVerdi,
+                                    arenaVerdi = it.arenaVerdi,
                                 )
                             },
                     )

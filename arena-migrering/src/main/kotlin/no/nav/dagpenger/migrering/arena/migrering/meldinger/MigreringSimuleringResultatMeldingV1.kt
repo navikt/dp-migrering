@@ -48,6 +48,15 @@ internal class MigreringSimuleringResultatMeldingV1(
             return melding
         }
 
+        fun fra(json: String): MigreringSimuleringResultatMeldingV1 {
+            val melding =
+                objectMapper
+                    .readerFor(MigreringSimuleringResultatMeldingV1::class.java)
+                    .with(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
+                    .readValue(json) as MigreringSimuleringResultatMeldingV1
+            return melding
+        }
+
         fun ny(
             migreringId: UUID,
             sakId: Int,
