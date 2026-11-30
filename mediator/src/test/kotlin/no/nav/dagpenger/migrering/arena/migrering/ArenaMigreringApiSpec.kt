@@ -522,6 +522,9 @@ class ArenaMigreringApiSpec :
                 val body = response.body<MigreringStartetHendelseResponse>()
                 body.hendelse shouldBe migreringHendelse.hendelse
                 body.id shouldBe migreringHendelse.id
+                body.meldingId shouldBe migreringHendelse.meldingId
+                body.tidspunkt shouldBe migreringHendelse.tidspunkt
+                body.opprinnelse shouldBe migreringHendelse.opprinnelse
             }
 
             verify(exactly = 1) { mediator.hentMigreringHendelse(migreringHendelse.id) }
@@ -563,4 +566,8 @@ private fun sseMigrering() =
 private fun migreringHendelse() =
     MigreringStartetHendelseResponse(
         id = 1L,
+        meldingId = UUID.randomUUID(),
+        tidspunkt = LocalDateTime.of(2026, 11, 6, 10, 0),
+        opprinnelse = "Intern",
+        hendelse = "migrering_startet",
     )

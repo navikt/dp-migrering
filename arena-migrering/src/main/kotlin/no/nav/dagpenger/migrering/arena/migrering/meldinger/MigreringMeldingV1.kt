@@ -20,7 +20,7 @@ internal interface MigreringMeldingV1 :
         repository.lagreMigreringHendelse(
             migreringId = migreringId,
             meldingId = id,
-            hendelse = navn.uppercase(),
+            hendelse = navn,
             ident = ident,
             jsonData = toJson(),
             opprinnelse = opprinnelse.name,

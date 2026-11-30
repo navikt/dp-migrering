@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import no.nav.dagpenger.arena.migrering.api.models.ManglendeOpplysningResponse
 import no.nav.dagpenger.arena.migrering.api.models.MigreringHendelseResponse
-import no.nav.dagpenger.arena.migrering.api.models.MigreringManglendeHendelseResponse
+import no.nav.dagpenger.arena.migrering.api.models.MigreringManglendeOpplysningerHendelseResponse
 import no.nav.dagpenger.arena.migrering.api.models.MigreringOpplysningerHendelseResponse
 import no.nav.dagpenger.arena.migrering.api.models.MigreringStartetHendelseResponse
 import no.nav.dagpenger.arena.migrering.api.models.OpplysningResponse
@@ -267,14 +267,22 @@ class MigreringMediator(
                 hendelse.ident to
                     MigreringStartetHendelseResponse(
                         id = hendelse.id,
+                        meldingId = hendelse.meldingId,
+                        tidspunkt = hendelse.tidspunkt,
+                        opprinnelse = hendelse.opprinnelse,
+                        hendelse = hendelse.hendelse,
                     )
             }
 
             "migrering_manglende_opplysninger" -> {
                 val melding = MigreringManglendeOpplysningerMeldingV1.fra(hendelse.data)
                 hendelse.ident to
-                    MigreringManglendeHendelseResponse(
+                    MigreringManglendeOpplysningerHendelseResponse(
                         id = hendelse.id,
+                        meldingId = hendelse.meldingId,
+                        tidspunkt = hendelse.tidspunkt,
+                        opprinnelse = hendelse.opprinnelse,
+                        hendelse = hendelse.hendelse,
                         manglendeOpplysninger =
                             melding.manglendeOpplysninger.map {
                                 ManglendeOpplysningResponse(
@@ -298,6 +306,10 @@ class MigreringMediator(
                 hendelse.ident to
                     MigreringOpplysningerHendelseResponse(
                         id = hendelse.id,
+                        meldingId = hendelse.meldingId,
+                        tidspunkt = hendelse.tidspunkt,
+                        opprinnelse = hendelse.opprinnelse,
+                        hendelse = hendelse.hendelse,
                         opplysninger =
                             melding.opplysninger.map {
                                 OpplysningResponse(

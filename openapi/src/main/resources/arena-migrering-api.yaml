@@ -308,63 +308,60 @@ components:
 
     MigreringHendelseResponse:
       type: object
-      oneOf:
-        - $ref: '#/components/schemas/MigreringStartetHendelseResponse'
-        - $ref: '#/components/schemas/MigreringManglendeHendelseResponse'
-        - $ref: '#/components/schemas/MigreringOpplysningerHendelseResponse'
+      properties:
+        id:
+          type: integer
+          format: int64
+        hendelse:
+          type: string
+        meldingId:
+          type: string
+          format: uuid
+        tidspunkt:
+          type: string
+          format: date-time
+        opprinnelse:
+          type: string
+      required:
+        - id
+        - hendelse
+        - meldingId
+        - tidspunkt
+        - opprinnelse
       discriminator:
         propertyName: hendelse
         mapping:
           migrering_startet: '#/components/schemas/MigreringStartetHendelseResponse'
-          migrering_manglende_opplysninger: '#/components/schemas/MigreringManglendeHendelseResponse'
+          migrering_manglende_opplysninger: '#/components/schemas/MigreringManglendeOpplysningerHendelseResponse'
           migrering_opplysninger: '#/components/schemas/MigreringOpplysningerHendelseResponse'
 
     MigreringStartetHendelseResponse:
-      type: object
-      properties:
-        id:
-          type: integer
-          format: int64
-        hendelse:
-          type: string
-      required:
-        - id
-        - hendelse
-    MigreringManglendeHendelseResponse:
-      type: object
-      properties:
-        id:
-          type: integer
-          format: int64
-        hendelse:
-          type: string
-        manglendeOpplysninger:
-          type: array
-          items:
-            $ref: '#/components/schemas/ManglendeOpplysningResponse'
-        opplysninger:
-          type: array
-          items:
-            $ref: '#/components/schemas/OpplysningResponse'
-      required:
-        - id
-        - hendelse
+      allOf:
+        - $ref: '#/components/schemas/MigreringHendelseResponse'
+    MigreringManglendeOpplysningerHendelseResponse:
+      allOf:
+        - $ref: '#/components/schemas/MigreringHendelseResponse'
+        - type: object
+          properties:
+            manglendeOpplysninger:
+              type: array
+              items:
+                $ref: '#/components/schemas/ManglendeOpplysningResponse'
+            opplysninger:
+              type: array
+              items:
+                $ref: '#/components/schemas/OpplysningResponse'
 
     MigreringOpplysningerHendelseResponse:
-      type: object
-      properties:
-        id:
-          type: integer
-          format: int64
-        hendelse:
-          type: string
-        opplysninger:
-          type: array
-          items:
-            $ref: '#/components/schemas/OpplysningResponse'
-      required:
-        - id
-        - hendelse
+        allOf:
+            - $ref: '#/components/schemas/MigreringHendelseResponse'
+            - type: object
+              properties:
+                opplysninger:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/OpplysningResponse'
+
 
     ManglendeOpplysningResponse:
       type: object
