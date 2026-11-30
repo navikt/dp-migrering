@@ -16,7 +16,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import no.dagpenger.stpeter.plugin.StPeterPlugin
 import no.dagpenger.stpeter.plugin.objectMapper
-import no.nav.dagpenger.arena.migrering.api.models.MigreringHendelseResponse
 import no.nav.dagpenger.arena.migrering.api.models.StartMigreringRequest
 import no.nav.dagpenger.arena.migrering.api.models.StartMigreringResponse
 import no.nav.dagpenger.migrering.api.FeatureNotEnabledException
@@ -165,7 +164,7 @@ internal fun Application.arenaMigreringApi(
                         }
                             ?: throw BadRequestException("HendelseId mangler")
 
-                    val migreringHendelse =
+                    val (ident, migreringHendelse) =
                         withContext(Dispatchers.IO) {
                             call.hentEllerAvvisVedIkkeFunnet {
                                 migreringMediator.hentMigreringHendelse(hendelseId)
@@ -174,22 +173,13 @@ internal fun Application.arenaMigreringApi(
                         }
 
                     stPeter.vedTilgangTilPerson(
-                        ident = migreringHendelse.ident,
+                        ident = ident,
                         token = call.token(),
                         originRoute = "/arena/migrering/hendelse/{hendelseId}",
                     ) {
                         call.respond(
                             HttpStatusCode.OK,
-                            MigreringHendelseResponse(
-                                id = migreringHendelse.id,
-                                meldingId = migreringHendelse.meldingId,
-                                sakId = migreringHendelse.sakId,
-                                hendelse = migreringHendelse.hendelse,
-                                tidspunkt = migreringHendelse.tidspunkt,
-                                opprinnelse = migreringHendelse.opprinnelse,
-                                data = migreringHendelse.data,
-                                initiertAv = migreringHendelse.initiertAv,
-                            ),
+                            migreringHendelse,
                         )
                     }
                 }

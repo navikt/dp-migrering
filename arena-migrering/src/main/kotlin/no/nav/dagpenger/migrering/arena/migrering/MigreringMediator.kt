@@ -17,6 +17,12 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import no.nav.dagpenger.arena.migrering.api.models.ManglendeOpplysningResponse
+import no.nav.dagpenger.arena.migrering.api.models.MigreringHendelseResponse
+import no.nav.dagpenger.arena.migrering.api.models.MigreringManglendeHendelseResponse
+import no.nav.dagpenger.arena.migrering.api.models.MigreringOpplysningerHendelseResponse
+import no.nav.dagpenger.arena.migrering.api.models.MigreringStartetHendelseResponse
+import no.nav.dagpenger.arena.migrering.api.models.OpplysningResponse
 import no.nav.dagpenger.migrering.arena.migrering.meldinger.BehandlingOpprettetMeldingV1
 import no.nav.dagpenger.migrering.arena.migrering.meldinger.ForslagTilBehandlingsresultatMeldingV1
 import no.nav.dagpenger.migrering.arena.migrering.meldinger.KafkaMeldingV1
@@ -137,14 +143,18 @@ class MigreringMediator(
 
         melding.kontroll(migreringRepository).also {
             logger.info {
-                "Verifisert opplysninger (${it.ok.size}): ${it.ok.map { verifisertResultat ->
-                    verifisertResultat.navn
-                }}"
+                "Verifisert opplysninger (${it.ok.size}): ${
+                    it.ok.map { verifisertResultat ->
+                        verifisertResultat.navn
+                    }
+                }"
             }
             logger.warn {
-                "Ikke verifisert opplysninger (${it.feilet.size}): ${it.feilet.map { ikkeVerifisertResultat ->
-                    ikkeVerifisertResultat.navn
-                }}"
+                "Ikke verifisert opplysninger (${it.feilet.size}): ${
+                    it.feilet.map { ikkeVerifisertResultat ->
+                        ikkeVerifisertResultat.navn
+                    }
+                }"
             }
             it.publiser(context)
         }
@@ -249,7 +259,61 @@ class MigreringMediator(
         return migreringRepository.migreringHendelser(migreringId, lastEventId, limit)
     }
 
-    fun hentMigreringHendelse(hendelseId: Long): MigreringHendelse? = migreringRepository.hentMigreringHendels(hendelseId)
+    fun hentMigreringHendelse(hendelseId: Long): Pair<String, MigreringHendelseResponse>? {
+        val hendelse = migreringRepository.hentMigreringHendels(hendelseId) ?: return null
+
+        return when (hendelse.hendelse) {
+            "migrering_startet" -> {
+                hendelse.ident to
+                    MigreringStartetHendelseResponse(
+                        id = hendelse.id,
+                    )
+            }
+
+            "migrering_manglende_opplysninger" -> {
+                val melding = MigreringManglendeOpplysningerMeldingV1.fra(hendelse.data)
+                hendelse.ident to
+                    MigreringManglendeHendelseResponse(
+                        id = hendelse.id,
+                        manglendeOpplysninger =
+                            melding.manglendeOpplysninger.map {
+                                ManglendeOpplysningResponse(
+                                    uuid = it.uuid,
+                                    navn = it.navn,
+                                )
+                            },
+                        opplysninger =
+                            melding.opplysninger.map {
+                                OpplysningResponse(
+                                    navn = it.navn,
+                                    verdi = it.verdi,
+                                    uuid = it.uuid,
+                                )
+                            },
+                    )
+            }
+
+            "migrering_opplysninger" -> {
+                val melding = MigreringOpplysningerMeldingV1.fra(hendelse.data)
+                hendelse.ident to
+                    MigreringOpplysningerHendelseResponse(
+                        id = hendelse.id,
+                        opplysninger =
+                            melding.opplysninger.map {
+                                OpplysningResponse(
+                                    navn = it.navn,
+                                    verdi = it.verdi,
+                                    uuid = it.uuid,
+                                )
+                            },
+                    )
+            }
+
+            else -> {
+                null
+            }
+        }
+    }
 
     fun hentMigreringerForSak(sakId: Int): List<Migrering> = migreringRepository.hentMigreringerForSak(sakId)
 }

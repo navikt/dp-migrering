@@ -40,5 +40,11 @@ internal data class MigreringManglendeOpplysningerMeldingV1(
                 .readerFor(MigreringManglendeOpplysningerMeldingV1::class.java)
                 .with(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
                 .readValue(packet.toJson())
+
+        fun fra(json: String): MigreringManglendeOpplysningerMeldingV1 =
+            objectMapper
+                .readerFor(MigreringManglendeOpplysningerMeldingV1::class.java)
+                .with(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
+                .readValue(json)
     }
 }

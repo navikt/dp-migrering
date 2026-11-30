@@ -11,7 +11,7 @@ servers:
 paths:
   /arena/migrering/hendelse/{hendelseId}:
     get:
-      summary: Henter en lagret hendelse for én migrering
+      summary: Henter en hendelse for én migrering
       description: |
         Krever saksbehandlergruppe og tilgang til personen i StPeter.
       tags:
@@ -95,9 +95,8 @@ paths:
                 type: string
               example: |
                 event: migrering_startet
-                data: {"status":"startet"}
+                data: {"id": 42, "hendelse": "migrering_startet", "tidspunkt": "2024-06-05T12:34:56Z", "opprinnelse": "Intern"}
                 id: 42
-
         "400":
           description: Ugyldig migreringId eller cursor
           content:
@@ -231,36 +230,161 @@ paths:
                 $ref: "#/components/schemas/HttpProblem"
 components:
   schemas:
+    PengeVerdi:
+      type: number
+      format: bigdecimal
+
+    TekstVerdi:
+      type: string
+
+    DatoVerdi:
+      type: string
+      format: date
+
+    HeltallVerdi:
+      type: integer
+      format: int32
+
+
+    UlidVerdi:
+      type: string
+
+
+    DesimaltallVerdi:
+      type: number
+      format: double
+
+
+    BoolskVerdi:
+      type: boolean
+
+    Barneliste:
+      type: array
+      items:
+        $ref: '#/components/schemas/BarnVerdi'
+
+    BarnVerdi:
+      type: object
+      properties:
+        kilde:
+          type: string
+          enum: [ "Register", "Søknad", "Saksbehandler" ]
+        ident:
+          type: string
+          description: Fødselsnummer eller D-nummer for barn fra Folkeregisteret
+        fødselsdato:
+          type: string
+          format: date
+        fornavnOgMellomnavn:
+          type: string
+        etternavn:
+          type: string
+        statsborgerskap:
+          type: string
+          deprecated: true
+        oppholdsland:
+          type: string
+        forsørgeransvar:
+          type: boolean
+        kvalifiserer:
+          type: boolean
+        begrunnelse:
+          type: string
+      required:
+        - fødselsdato
+        #- oppholdsland
+        - forsørgeransvar
+        #- begrunnelse
+        - kvalifiserer
+    OpplysningVerdiType:
+      anyOf:
+        - $ref: '#/components/schemas/PengeVerdi'
+        - $ref: '#/components/schemas/TekstVerdi'
+        - $ref: '#/components/schemas/DatoVerdi'
+        - $ref: '#/components/schemas/HeltallVerdi'
+        - $ref: '#/components/schemas/UlidVerdi'
+        - $ref: '#/components/schemas/DesimaltallVerdi'
+        - $ref: '#/components/schemas/BoolskVerdi'
+
     MigreringHendelseResponse:
+      type: object
+      oneOf:
+        - $ref: '#/components/schemas/MigreringStartetHendelseResponse'
+        - $ref: '#/components/schemas/MigreringManglendeHendelseResponse'
+        - $ref: '#/components/schemas/MigreringOpplysningerHendelseResponse'
+      discriminator:
+        propertyName: hendelse
+        mapping:
+          migrering_startet: '#/components/schemas/MigreringStartetHendelseResponse'
+          migrering_manglende_opplysninger: '#/components/schemas/MigreringManglendeHendelseResponse'
+          migrering_opplysninger: '#/components/schemas/MigreringOpplysningerHendelseResponse'
+
+    MigreringStartetHendelseResponse:
       type: object
       properties:
         id:
           type: integer
           format: int64
-        sakId:
-          type: integer
-        meldingId:
-          type: string
-          format: uuid
-        initiertAv:
-          type: string
         hendelse:
           type: string
-        data:
-          type: string
-        opprinnelse:
-          type: string
-        tidspunkt:
-          type: string
-          format: date-time
       required:
         - id
-        - sakId
-        - initiertAv
         - hendelse
-        - data
-        - opprinnelse
-        - tidspunkt
+    MigreringManglendeHendelseResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        hendelse:
+          type: string
+        manglendeOpplysninger:
+          type: array
+          items:
+            $ref: '#/components/schemas/ManglendeOpplysningResponse'
+        opplysninger:
+          type: array
+          items:
+            $ref: '#/components/schemas/OpplysningResponse'
+      required:
+        - id
+        - hendelse
+
+    MigreringOpplysningerHendelseResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        hendelse:
+          type: string
+        opplysninger:
+          type: array
+          items:
+            $ref: '#/components/schemas/OpplysningResponse'
+      required:
+        - id
+        - hendelse
+
+    ManglendeOpplysningResponse:
+      type: object
+      properties:
+        navn:
+          type: string
+        uuid:
+          type: string
+          format: uuid
+    OpplysningResponse:
+      type: object
+      properties:
+        navn:
+          type: string
+        verdi:
+          $ref: '#/components/schemas/OpplysningVerdiType'
+        uuid:
+          type: string
+          format: uuid
+
     StartMigreringRequest:
       type: object
       properties:
