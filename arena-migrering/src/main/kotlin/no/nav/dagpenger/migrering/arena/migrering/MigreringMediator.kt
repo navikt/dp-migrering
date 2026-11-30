@@ -423,6 +423,16 @@ class MigreringMediator(
                                     arenaVerdi = it.arenaVerdi,
                                 )
                             },
+                        feilet =
+                            melding.feilet.map {
+                                OpplysningKontrollResultatResponse(
+                                    navn = it.navn,
+                                    uuid = it.uuid,
+                                    ok = it.ok,
+                                    dpSakVerdi = it.dpSakVerdi,
+                                    arenaVerdi = it.arenaVerdi,
+                                )
+                            },
                     )
             }
 
