@@ -26,6 +26,7 @@ import no.nav.dagpenger.migrering.arena.migrering.mottak.BehandlingOpprettetMott
 import no.nav.dagpenger.migrering.arena.migrering.mottak.ForslagTilBehandlingsresultatMottak
 import no.nav.dagpenger.migrering.arena.migrering.mottak.MigreringAvbruttMottak
 import no.nav.dagpenger.migrering.arena.migrering.mottak.MigreringManglendeOpplysningerMottak
+import no.nav.dagpenger.migrering.arena.migrering.mottak.MigreringOpplysningerMottak
 import no.nav.dagpenger.migrering.arena.migrering.mottak.MigreringSimuleringKontrollResultatMottak
 import no.nav.dagpenger.migrering.arena.migrering.mottak.MigreringSimuleringResultatMottak
 import no.nav.dagpenger.migrering.arena.migrering.mottak.MigreringStartetMottak
@@ -101,6 +102,10 @@ internal class ApplicationBuilder(
                 migreringMediator = migreringMediator,
             )
             MigreringSimuleringKontrollResultatMottak(
+                rapidsConnection = rapid,
+                migreringMediator = migreringMediator,
+            )
+            MigreringOpplysningerMottak(
                 rapidsConnection = rapid,
                 migreringMediator = migreringMediator,
             )
