@@ -1,5 +1,7 @@
 package no.nav.dagpenger.migrering.arena.migrering
 
+import com.github.navikt.tbd_libs.rapids_and_rivers.JsonMessage
+import com.github.navikt.tbd_libs.rapids_and_rivers.toUUID
 import com.zaxxer.hikari.HikariDataSource
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.StringSpec
@@ -53,7 +55,7 @@ class MigreringRepositoryPostgresSpec :
         beforeTest {
             dataSource.value.connection.use { connection ->
                 connection.createStatement().use { statement ->
-                    statement.executeUpdate("TRUNCATE TABLE migrering_hendelse, migrering_opplysninger, migrering")
+                    statement.executeUpdate("TRUNCATE TABLE  migrering_melding, migrering_hendelse, migrering_opplysninger, migrering")
                 }
             }
         }
@@ -196,9 +198,13 @@ class MigreringRepositoryPostgresSpec :
             repository.lagreOpplysninger(migrering.migreringId, listOf(barneOpplysning, inntektsOpplysning))
 
             val hentetBarn =
-                repository.hentOpplysning(migrering.migreringId, barneOpplysning.uuid, BarnListe::class).shouldNotBeNull()
+                repository
+                    .hentOpplysning(migrering.migreringId, barneOpplysning.uuid, BarnListe::class)
+                    .shouldNotBeNull()
             val hentetInntekt =
-                repository.hentOpplysning(migrering.migreringId, inntektsOpplysning.uuid, InntektV1::class).shouldNotBeNull()
+                repository
+                    .hentOpplysning(migrering.migreringId, inntektsOpplysning.uuid, InntektV1::class)
+                    .shouldNotBeNull()
 
             hentetBarn.verdi.shouldBeInstanceOf<BarnListe>() shouldBe barn
             hentetInntekt.verdi.shouldBeInstanceOf<InntektV1>().inntektsId shouldBe inntekt.inntektsId
@@ -228,7 +234,10 @@ class MigreringRepositoryPostgresSpec :
             repository.lagreMigrering(migrering)
             repository.lagreOpplysninger(migrering.migreringId, listOf(datoverdi, inntektsverdi))
 
-            listOf(datoverdi to LocalDate::class, inntektsverdi to InntektV1::class).forEach { (opplysning, verdiType) ->
+            listOf(
+                datoverdi to LocalDate::class,
+                inntektsverdi to InntektV1::class,
+            ).forEach { (opplysning, verdiType) ->
                 val feil =
                     shouldThrow<IllegalStateException> {
                         repository.hentOpplysning(migrering.migreringId, opplysning.uuid, verdiType)
@@ -546,6 +555,22 @@ class MigreringRepositoryPostgresSpec :
                     queryOf("SELECT COUNT(*) AS antall FROM migrering_hendelse").map { it.int("antall") }.asSingle,
                 ) shouldBe 0
             }
+        }
+
+        "kan lagre og hente migreringsmeldinger" {
+
+            val migrering = nyMigrering()
+            repository.lagreMigrering(migrering)
+            val melding = JsonMessage.newMessage("test", mapOf("key" to "value"))
+            val ident = "testident"
+            repository.lagreMigreringMelding(
+                melding = melding,
+                ident = ident,
+                migreringId = migrering.migreringId,
+            )
+
+            val lagretMelding = repository.hentMigreringMelding(meldingId = melding.id.toUUID())
+            lagretMelding?.second?.id?.toUUID() shouldBe melding.id.toUUID()
         }
     })
 

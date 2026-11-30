@@ -1,5 +1,8 @@
 package no.nav.dagpenger.migrering.arena.migrering
 
+import com.github.navikt.tbd_libs.rapids_and_rivers.JsonMessage
+import com.github.navikt.tbd_libs.rapids_and_rivers.toUUID
+import com.github.navikt.tbd_libs.rapids_and_rivers_api.MessageProblems
 import kotliquery.TransactionalSession
 import kotliquery.queryOf
 import no.nav.dagpenger.migrering.arena.migrering.opplysninger.Opplysning
@@ -369,6 +372,54 @@ class MigreringRepositoryPostgres(
                         ident = row.string("ident"),
                     )
                 }.asList,
+            )
+        }
+
+    override fun lagreMigreringMelding(
+        melding: JsonMessage,
+        ident: String,
+        migreringId: UUID,
+    ) {
+        databaseSession.session { session ->
+            session.run(
+                action =
+                    queryOf(
+                        //language=postgresql
+                        statement =
+                            """
+                            INSERT INTO migrering_melding (melding_id, migrering_id, ident, melding)
+                            VALUES (:melding_id, :migrering_id, :ident, CAST(:melding AS jsonb))
+                            ON CONFLICT (melding_id) DO NOTHING
+                            """.trimIndent(),
+                        paramMap =
+                            mapOf(
+                                "melding_id" to melding.id.toUUID(),
+                                "migrering_id" to migreringId,
+                                "ident" to ident,
+                                "melding" to melding.toJson(),
+                            ),
+                    ).asUpdate,
+            )
+        }
+    }
+
+    override fun hentMigreringMelding(meldingId: UUID): Pair<String, JsonMessage>? =
+        databaseSession.session { session ->
+            session.run(
+                queryOf(
+                    //language=postgresql
+                    statement =
+                        """
+                        SELECT melding, ident
+                        FROM migrering_melding
+                        WHERE melding_id = :melding_id
+                        """.trimIndent(),
+                    paramMap = mapOf("melding_id" to meldingId),
+                ).map { row ->
+                    val meldingJson = row.string("melding")
+                    val ident = row.string("ident")
+                    ident to JsonMessage(meldingJson, MessageProblems(meldingJson))
+                }.asSingle,
             )
         }
 

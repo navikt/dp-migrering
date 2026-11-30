@@ -11,6 +11,7 @@ import io.github.oshai.kotlinlogging.withLoggingContext
 import io.micrometer.core.instrument.MeterRegistry
 import no.nav.dagpenger.migrering.arena.migrering.MigreringMediator
 import no.nav.dagpenger.migrering.arena.migrering.meldinger.MigreringManglendeOpplysningerMeldingV1
+import no.nav.dagpenger.migrering.arena.migrering.meldinger.MottattMelding
 import no.nav.dagpenger.migrering.konfigurasjon.Feature
 import no.nav.dagpenger.migrering.konfigurasjon.unleash
 
@@ -49,8 +50,8 @@ class MigreringManglendeOpplysningerMottak(
                 "migreringId" to packet["migreringId"].asString(),
             ) {
                 logger.info { "Mottok melding om manglende opplysninger for migrering" }
-                migreringMediator.håndter(
-                    MigreringManglendeOpplysningerMeldingV1.fra(packet),
+                migreringMediator.håndterManglendeOpplysninger(
+                    MottattMelding(hendelse = MigreringManglendeOpplysningerMeldingV1.fra(packet), packet = packet),
                     context,
                 )
             }

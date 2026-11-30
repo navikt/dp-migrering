@@ -1,7 +1,9 @@
 package no.nav.dagpenger.migrering.arena.migrering
 
+import com.github.navikt.tbd_libs.rapids_and_rivers.JsonMessage
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.ktor.client.call.body
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.header
@@ -552,6 +554,31 @@ class ArenaMigreringApiSpec :
             }
 
             verify(exactly = 1) { mediator.hentMigreringHendelse(hendelseId) }
+        }
+
+        "hent migrering melding" {
+            val mediator = mockk<MigreringMediator>()
+            val meldingId = UUID.randomUUID()
+            val stPeter = mockk<StPeterPlugin>()
+            every { mediator.hentMigreringMelding(meldingId) } returns
+                Pair(
+                    "12345678909",
+                    JsonMessage.newMessage("test", mapOf("status" to "startet")),
+                )
+            coEvery { stPeter.vedTilgangTilPerson(any(), any(), any(), any()) } coAnswers {
+                @Suppress("UNCHECKED_CAST")
+                (invocation.args[3] as suspend () -> Unit).invoke()
+            }
+
+            withMockAuthServerAndTestApplication(mediator, stPeter) {
+                val response = autentisert(endepunkt = "/arena/migrering/melding/$meldingId/raw")
+
+                response.status shouldBe HttpStatusCode.OK
+                val body = response.body<String>()
+                body shouldNotBe null
+            }
+
+            verify(exactly = 1) { mediator.hentMigreringMelding(meldingId) }
         }
     })
 

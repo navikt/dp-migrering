@@ -1,5 +1,6 @@
 package no.nav.dagpenger.migrering.arena.migrering
 
+import com.github.navikt.tbd_libs.rapids_and_rivers.JsonMessage
 import no.nav.dagpenger.migrering.arena.migrering.opplysninger.Opplysning
 import java.time.LocalDateTime
 import java.util.UUID
@@ -55,6 +56,14 @@ interface MigreringRepository {
         lastEventId: Long = 0,
         limit: Int = 10,
     ): List<MigreringHendelse>
+
+    fun lagreMigreringMelding(
+        melding: JsonMessage,
+        ident: String,
+        migreringId: UUID,
+    )
+
+    fun hentMigreringMelding(meldingId: UUID): Pair<String, JsonMessage>?
 
     fun hentMigreringerForSak(sakId: Int): List<Migrering>
 }

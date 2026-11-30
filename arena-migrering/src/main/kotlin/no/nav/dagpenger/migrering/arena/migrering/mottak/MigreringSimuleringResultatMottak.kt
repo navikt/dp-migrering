@@ -11,6 +11,7 @@ import io.github.oshai.kotlinlogging.withLoggingContext
 import io.micrometer.core.instrument.MeterRegistry
 import no.nav.dagpenger.migrering.arena.migrering.MigreringMediator
 import no.nav.dagpenger.migrering.arena.migrering.meldinger.MigreringSimuleringResultatMeldingV1
+import no.nav.dagpenger.migrering.arena.migrering.meldinger.MottattMelding
 import no.nav.dagpenger.migrering.konfigurasjon.Feature
 import no.nav.dagpenger.migrering.konfigurasjon.unleash
 
@@ -49,8 +50,11 @@ class MigreringSimuleringResultatMottak(
                 "migreringId" to packet["migreringId"].asString(),
             ) {
                 logger.info { "Mottok melding om simulering resultat migrering" }
-                migreringMediator.håndter(
-                    MigreringSimuleringResultatMeldingV1.fra(packet),
+                migreringMediator.håndterSimuleringResultat(
+                    MottattMelding(
+                        hendelse = MigreringSimuleringResultatMeldingV1.fra(packet),
+                        packet = packet,
+                    ),
                     context,
                 )
             }

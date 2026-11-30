@@ -4,14 +4,37 @@ import com.github.navikt.tbd_libs.rapids_and_rivers.JsonMessage
 import com.github.navikt.tbd_libs.rapids_and_rivers.asLocalDateTime
 import com.github.navikt.tbd_libs.rapids_and_rivers.isMissingOrNull
 import com.github.navikt.tbd_libs.rapids_and_rivers.toUUID
+import no.nav.dagpenger.migrering.arena.migrering.MigreringRepository
 import java.time.LocalDateTime
 import java.util.UUID
 
 internal class MottattMelding<T : KafkaMeldingV1>(
-    val innhold: T,
+    val hendelse: T,
     private val packet: JsonMessage,
 ) {
     fun packet(): JsonMessage = packet
+
+    fun lagre(
+        migreringId: UUID,
+        ident: String,
+        opprinnelse: KafkaMeldingV1.KafkaMeldingOpprinnelse,
+        migreringRepository: MigreringRepository,
+    ) {
+        migreringRepository.lagreMigreringHendelse(
+            migreringId = migreringId,
+            meldingId = hendelse.id,
+            hendelse = hendelse.navn,
+            ident = ident,
+            jsonData = packet.toJson(),
+            opprinnelse = opprinnelse.name,
+            tidspunkt = hendelse.opprettet,
+        )
+        migreringRepository.lagreMigreringMelding(
+            melding = packet,
+            ident = ident,
+            migreringId = migreringId,
+        )
+    }
 
     val systemParticipatingServices: List<SystemParticipatingService>
         get() =

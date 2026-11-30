@@ -10,6 +10,7 @@ import io.github.oshai.kotlinlogging.withLoggingContext
 import io.micrometer.core.instrument.MeterRegistry
 import no.nav.dagpenger.migrering.arena.migrering.MigreringMediator
 import no.nav.dagpenger.migrering.arena.migrering.meldinger.BehandlingOpprettetMeldingV1
+import no.nav.dagpenger.migrering.arena.migrering.meldinger.MottattMelding
 import no.nav.dagpenger.migrering.konfigurasjon.Feature
 import no.nav.dagpenger.migrering.konfigurasjon.unleash
 
@@ -52,7 +53,12 @@ class BehandlingOpprettetMottak(
                 "migreringId" to packet["behandletHendelse"]["id"].asString(),
             ) {
                 logger.info { "Mottok behandling_opprettet melding" }
-                migreringMediator.håndter(BehandlingOpprettetMeldingV1.fra(packet))
+                migreringMediator.håndterBehandlingOpprettet(
+                    MottattMelding(
+                        hendelse = BehandlingOpprettetMeldingV1.fra(packet),
+                        packet = packet,
+                    ),
+                )
             }
         }
     }

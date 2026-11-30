@@ -183,6 +183,34 @@ internal fun Application.arenaMigreringApi(
                         )
                     }
                 }
+                get("/melding/{meldingId}/raw") {
+                    val meldingId =
+                        try {
+                            call.parameters["meldingId"]?.let { UUID.fromString(it) }
+                        } catch (_: IllegalArgumentException) {
+                            throw BadRequestException("Ugyldig meldingId")
+                        }
+                            ?: throw BadRequestException("MeldingId mangler")
+
+                    val (ident, migreringMelding) =
+                        withContext(Dispatchers.IO) {
+                            call.hentEllerAvvisVedIkkeFunnet {
+                                migreringMediator.hentMigreringMelding(meldingId)
+                                    ?: throw NotFoundException("Migrering melding finnes ikke")
+                            }
+                        }
+
+                    stPeter.vedTilgangTilPerson(
+                        ident = ident,
+                        token = call.token(),
+                        originRoute = "/arena/migrering/melding/{meldingId}/raw",
+                    ) {
+                        call.respond(
+                            HttpStatusCode.OK,
+                            migreringMelding.toJson(),
+                        )
+                    }
+                }
 
                 get("/sak/{sakId}") {
                     val sakId = call.parameters["sakId"]?.toInt() ?: throw BadRequestException("SakId mangler")

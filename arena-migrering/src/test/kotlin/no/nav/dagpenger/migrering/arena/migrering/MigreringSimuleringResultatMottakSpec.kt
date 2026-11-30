@@ -49,6 +49,11 @@ class MigreringSimuleringResultatMottakSpec :
                     opprinnelse = any(), // Hendelse.Opprinnelse.Ekstern.name,
                     tidspunkt = any(),
                 )
+                test.repository.lagreMigreringMelding(
+                    migreringId = any(), // melding.migreringId,
+                    melding = any(), // melding,
+                    ident = any(), // melding.ident,
+                )
             }
 
             test.rapid.inspektør.size shouldBe 1
@@ -112,6 +117,9 @@ private class MigreringSimuleringResultatTest {
                 opprinnelse = any(),
                 tidspunkt = any(),
             )
+        } just Runs
+        every {
+            repository.lagreMigreringMelding(any(), any(), any())
         } just Runs
         MigreringSimuleringResultatMottak(
             rapidsConnection = rapid,

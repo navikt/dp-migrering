@@ -140,6 +140,7 @@ class MigreringManglendeOpplysningerMottakSpec :
                     any(),
                     any(),
                 )
+                test.repository.lagreMigreringMelding(any(), any(), any())
             }
 
             verify(exactly = 0) { test.repository.markereOpplysningerSomMigrert(any(), any()) }
@@ -232,7 +233,10 @@ private class MigreringManglendeOpplysningerTest(
 
     init {
 
-        every { repository.lagreMigreringHendelse(any(), any(), any(), any(), any(), any(), any()) } just Runs
+        every {
+            repository.lagreMigreringHendelse(any(), any(), any(), any(), any(), any(), any())
+            repository.lagreMigreringMelding(any(), any(), any())
+        } just Runs
         every { repository.markereOpplysningerSomMigrert(any(), any()) } just Runs
         every { repository.hentManglendeOpplysningerForMigrering(any(), any()) } returns
             listOf(

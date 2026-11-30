@@ -48,6 +48,7 @@ class BehandlingOpprettetMottakSpec :
                     opprinnelse = KafkaMeldingV1.KafkaMeldingOpprinnelse.Ekstern.name,
                     tidspunkt = melding.opprettet,
                 )
+                test.repository.lagreMigreringMelding(any(), any(), any())
                 test.repository.markereBehandlingOpprettet(melding.migreringId, melding.behandlingId)
             }
 
@@ -122,6 +123,11 @@ private class BehandlingOpprettetTest {
                 jsonData = capture(lagretHendelse),
                 opprinnelse = any(),
                 tidspunkt = any(),
+            )
+            repository.lagreMigreringMelding(
+                melding = any(),
+                ident = any(),
+                migreringId = any(),
             )
         } just Runs
         every { repository.markereBehandlingOpprettet(any(), any()) } just Runs

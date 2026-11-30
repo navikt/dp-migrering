@@ -11,6 +11,7 @@ import io.github.oshai.kotlinlogging.withLoggingContext
 import io.micrometer.core.instrument.MeterRegistry
 import no.nav.dagpenger.migrering.arena.migrering.MigreringMediator
 import no.nav.dagpenger.migrering.arena.migrering.meldinger.MigreringAvbruttMeldingV1
+import no.nav.dagpenger.migrering.arena.migrering.meldinger.MottattMelding
 import no.nav.dagpenger.migrering.konfigurasjon.Feature
 import no.nav.dagpenger.migrering.konfigurasjon.unleash
 
@@ -48,8 +49,11 @@ class MigreringAvbruttMottak(
                 "migreringId" to packet["migreringId"].asString(),
             ) {
                 logger.info { "Mottok melding om avbrutt migrering" }
-                migreringMediator.håndter(
-                    MigreringAvbruttMeldingV1.fra(packet),
+                migreringMediator.håndterMigreringAvbrutt(
+                    MottattMelding(
+                        hendelse = MigreringAvbruttMeldingV1.fra(packet),
+                        packet = packet,
+                    ),
                     context,
                 )
             }

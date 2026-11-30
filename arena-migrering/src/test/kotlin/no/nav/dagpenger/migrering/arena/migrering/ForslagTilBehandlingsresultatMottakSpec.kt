@@ -48,6 +48,7 @@ class ForslagTilBehandlingsresultatMottakSpec :
                     opprinnelse = KafkaMeldingV1.KafkaMeldingOpprinnelse.Ekstern.name,
                     tidspunkt = melding.opprettet,
                 )
+                test.repository.lagreMigreringMelding(any(), any(), any())
             }
 
             test.rapid.inspektør.size shouldBe 0
@@ -119,6 +120,11 @@ private class ForslagTilBehandlingsresultatTest {
                 jsonData = capture(lagretHendelse),
                 opprinnelse = any(),
                 tidspunkt = any(),
+            )
+            repository.lagreMigreringMelding(
+                melding = any(),
+                ident = any(),
+                migreringId = any(),
             )
         } just Runs
         ForslagTilBehandlingsresultatMottak(

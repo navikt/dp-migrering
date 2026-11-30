@@ -3,7 +3,9 @@ package no.nav.dagpenger.migrering.arena.migrering
 import com.github.navikt.tbd_libs.rapids_and_rivers.test_support.TestRapid
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
+import io.mockk.Runs
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
 import io.mockk.verifyOrder
 import no.nav.dagpenger.migrering.arena.migrering.meldinger.MigreringAvbruttMeldingV1
@@ -50,7 +52,8 @@ class MigreringAvbruttMottakSpec :
                     any(),
                     any(),
                 )
-            } returns Unit
+                repository.lagreMigreringMelding(any(), any(), any())
+            } just Runs
 
             testRapid.sendTestMessage(
                 MigreringAvbruttMeldingV1

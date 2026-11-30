@@ -47,6 +47,43 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/HttpProblem"
+  /arena/migrering/melding/{meldingId}/raw:
+    get:
+      summary: Henter rå JSON for en migreringsmelding
+      description: |
+        Krever saksbehandlergruppe og tilgang til personen i StPeter.
+      tags:
+        - Arena migrering
+      security:
+        - azureAd: [ ]
+      parameters:
+        - name: meldingId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Migreringsmeldingen ble funnet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonMessage"
+        "400":
+          description: Ugyldig MeldingId
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/HttpProblem"
+        "401":
+          description: Manglende eller ugyldig autentisering
+        "403":
+          description: Ingen tilgang til personen eller meldingen finnes ikke
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/HttpProblem"
   /arena/migrering/{migreringId}/oppdateringer:
     get:
       summary: Strømmer lagrede hendelser for én migrering
@@ -233,6 +270,9 @@ components:
     PengeVerdi:
       type: number
       format: bigdecimal
+
+    JsonMessage:
+      type: string
 
     TekstVerdi:
       type: string

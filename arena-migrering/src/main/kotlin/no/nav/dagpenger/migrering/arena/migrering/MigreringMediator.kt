@@ -1,5 +1,6 @@
 package no.nav.dagpenger.migrering.arena.migrering
 
+import com.github.navikt.tbd_libs.rapids_and_rivers.JsonMessage
 import com.github.navikt.tbd_libs.rapids_and_rivers_api.MessageContext
 import com.github.navikt.tbd_libs.rapids_and_rivers_api.RapidsConnection
 import io.github.oshai.kotlinlogging.KotlinLogging
@@ -36,6 +37,8 @@ import no.nav.dagpenger.migrering.arena.migrering.meldinger.MigreringOpplysninge
 import no.nav.dagpenger.migrering.arena.migrering.meldinger.MigreringSimuleringKontrollResultatMeldingV1
 import no.nav.dagpenger.migrering.arena.migrering.meldinger.MigreringSimuleringResultatMeldingV1
 import no.nav.dagpenger.migrering.arena.migrering.meldinger.MigreringStartetMeldingV1
+import no.nav.dagpenger.migrering.arena.migrering.meldinger.MottattMelding
+import no.nav.dagpenger.migrering.arena.migrering.meldinger.lagreMelding
 import no.nav.dagpenger.migrering.arena.migrering.opplysninger.Opplysning
 import no.nav.dagpenger.migrering.arena.migrering.opplysninger.Opplysninger.aktiveProdusenter
 import java.time.LocalDate
@@ -93,28 +96,33 @@ class MigreringMediator(
     }
 
     @WithSpan("migrering.manglende_opplysninger")
-    internal fun håndter(
-        melding: MigreringManglendeOpplysningerMeldingV1,
+    internal fun håndterManglendeOpplysninger(
+        melding: MottattMelding<MigreringManglendeOpplysningerMeldingV1>,
         context: MessageContext,
     ) {
-        melding.lagreMelding(migreringRepository, KafkaMeldingV1.KafkaMeldingOpprinnelse.Ekstern)
+        melding.hendelse.lagreMelding(migreringRepository, KafkaMeldingV1.KafkaMeldingOpprinnelse.Ekstern)
+        melding.packet().lagreMelding(
+            migreringId = melding.hendelse.migreringId,
+            ident = melding.hendelse.ident,
+            migreringRepository = migreringRepository,
+        )
 
         val opplysninger =
             migreringRepository
                 .hentManglendeOpplysningerForMigrering(
-                    melding.migreringId,
-                    melding.manglendeOpplysninger.map { it.uuid },
+                    melding.hendelse.migreringId,
+                    melding.hendelse.manglendeOpplysninger.map { it.uuid },
                 ).map { it.opplysning }
 
         val opplysningsIderViHar = opplysninger.map { it.uuid }.toSet()
         val opplysningerViIkkeFinner =
-            melding.manglendeOpplysninger.filterNot { it.uuid in opplysningsIderViHar }
+            melding.hendelse.manglendeOpplysninger.filterNot { it.uuid in opplysningsIderViHar }
         val viHarIkkeAlleNodvendigeOpplysninger = opplysningerViIkkeFinner.isNotEmpty()
 
         if (viHarIkkeAlleNodvendigeOpplysninger) {
             MigreringAvbruttMeldingV1
                 .fra(
-                    melding,
+                    melding.hendelse,
                     mapOf(
                         "kode" to "FINNER_IKKE_MANGLENDE_OPPLYSNINGER",
                         "beskrivelse" to opplysningerViIkkeFinner.joinToString { "${it.navn} (${it.uuid})" },
@@ -126,26 +134,31 @@ class MigreringMediator(
 
         MigreringOpplysningerMeldingV1
             .fra(
-                kilde = melding,
+                kilde = melding.hendelse,
                 opplysninger = opplysninger,
             ).also {
                 it.publiser(context)
                 it.lagreMelding(migreringRepository, KafkaMeldingV1.KafkaMeldingOpprinnelse.Intern)
                 migreringRepository.markereOpplysningerSomMigrert(
-                    migreringId = melding.migreringId,
+                    migreringId = melding.hendelse.migreringId,
                     opplysninger = opplysninger,
                 )
             }
     }
 
     @WithSpan("migrering.simulering_resultat")
-    internal fun håndter(
-        melding: MigreringSimuleringResultatMeldingV1,
+    internal fun håndterSimuleringResultat(
+        melding: MottattMelding<MigreringSimuleringResultatMeldingV1>,
         context: MessageContext,
     ) {
-        melding.lagreMelding(migreringRepository, KafkaMeldingV1.KafkaMeldingOpprinnelse.Ekstern)
+        melding.lagre(
+            migreringId = melding.hendelse.migreringId,
+            ident = melding.hendelse.ident,
+            opprinnelse = KafkaMeldingV1.KafkaMeldingOpprinnelse.Ekstern,
+            migreringRepository = migreringRepository,
+        )
 
-        melding.kontroll(migreringRepository).also {
+        melding.hendelse.kontroll(migreringRepository).also {
             logger.info {
                 "Verifisert opplysninger (${it.ok.size}): ${
                     it.ok.map { verifisertResultat ->
@@ -165,41 +178,60 @@ class MigreringMediator(
     }
 
     @WithSpan("migrering.startet")
-    internal fun håndter(
-        melding: MigreringStartetMeldingV1,
+    internal fun håndterMigreringStartet(
+        melding: MottattMelding<MigreringStartetMeldingV1>,
         context: MessageContext,
     ) {
-        withLoggingContext("migreringId" to melding.migreringId.toString()) {
-            logger.info { "Mottok start migrering melding" }
-            melding.lagreMelding(migreringRepository, KafkaMeldingV1.KafkaMeldingOpprinnelse.Intern)
-        }
+        melding.lagre(
+            migreringId = melding.hendelse.migreringId,
+            ident = melding.hendelse.ident,
+            opprinnelse = KafkaMeldingV1.KafkaMeldingOpprinnelse.Ekstern,
+            migreringRepository = migreringRepository,
+        )
     }
 
     @WithSpan("migrering.avbrutt")
-    internal fun håndter(
-        melding: MigreringAvbruttMeldingV1,
+    internal fun håndterMigreringAvbrutt(
+        melding: MottattMelding<MigreringAvbruttMeldingV1>,
         context: MessageContext,
     ) {
-        logger.warn {
-            "Migrering ${melding.migreringId} stoppes fordi følgende opplysninger mangler i databasen: ${melding.årsak}"
-        }
-        melding.lagreMelding(migreringRepository, KafkaMeldingV1.KafkaMeldingOpprinnelse.Intern)
+        melding.lagre(
+            migreringId = melding.hendelse.migreringId,
+            ident = melding.hendelse.ident,
+            opprinnelse = KafkaMeldingV1.KafkaMeldingOpprinnelse.Ekstern,
+            migreringRepository = migreringRepository,
+        )
     }
 
     @WithSpan("migrering.behandling_opprettet")
-    internal fun håndter(melding: BehandlingOpprettetMeldingV1) {
-        melding.lagreMelding(migreringRepository, KafkaMeldingV1.KafkaMeldingOpprinnelse.Ekstern)
-        migreringRepository.markereBehandlingOpprettet(melding.migreringId, melding.behandlingId)
+    internal fun håndterBehandlingOpprettet(melding: MottattMelding<BehandlingOpprettetMeldingV1>) {
+        melding.lagre(
+            migreringId = melding.hendelse.migreringId,
+            ident = melding.hendelse.ident,
+            opprinnelse = KafkaMeldingV1.KafkaMeldingOpprinnelse.Ekstern,
+            migreringRepository = migreringRepository,
+        )
+        migreringRepository.markereBehandlingOpprettet(melding.hendelse.migreringId, melding.hendelse.behandlingId)
     }
 
     @WithSpan("migrering.forslag_til_behandlingsresultat")
-    internal fun håndter(medling: ForslagTilBehandlingsresultatMeldingV1) {
-        medling.lagreMelding(migreringRepository, KafkaMeldingV1.KafkaMeldingOpprinnelse.Ekstern)
+    internal fun håndterForslagTilBehandlingsresultat(medling: MottattMelding<ForslagTilBehandlingsresultatMeldingV1>) {
+        medling.lagre(
+            migreringId = medling.hendelse.migreringId,
+            ident = medling.hendelse.ident,
+            opprinnelse = KafkaMeldingV1.KafkaMeldingOpprinnelse.Ekstern,
+            migreringRepository = migreringRepository,
+        )
     }
 
     @WithSpan("migrering.simulering_kontroll_resultat")
-    internal fun håndter(medling: MigreringSimuleringKontrollResultatMeldingV1) {
-        medling.lagreMelding(migreringRepository, KafkaMeldingV1.KafkaMeldingOpprinnelse.Intern)
+    internal fun håndterSimuleringKontrollResultat(medling: MottattMelding<MigreringSimuleringKontrollResultatMeldingV1>) {
+        medling.lagre(
+            migreringId = medling.hendelse.migreringId,
+            ident = medling.hendelse.ident,
+            opprinnelse = KafkaMeldingV1.KafkaMeldingOpprinnelse.Ekstern,
+            migreringRepository = migreringRepository,
+        )
     }
 
     @WithSpan("migrering.hent_opplysninger")
@@ -386,6 +418,8 @@ class MigreringMediator(
             }
         }
     }
+
+    fun hentMigreringMelding(meldingId: UUID): Pair<String, JsonMessage>? = migreringRepository.hentMigreringMelding(meldingId)
 
     fun hentMigreringerForSak(sakId: Int): List<Migrering> = migreringRepository.hentMigreringerForSak(sakId)
 }
