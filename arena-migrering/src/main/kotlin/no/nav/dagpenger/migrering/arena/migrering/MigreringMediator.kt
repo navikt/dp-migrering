@@ -40,7 +40,6 @@ import no.nav.dagpenger.migrering.arena.migrering.meldinger.MigreringSimuleringK
 import no.nav.dagpenger.migrering.arena.migrering.meldinger.MigreringSimuleringResultatMeldingV1
 import no.nav.dagpenger.migrering.arena.migrering.meldinger.MigreringStartetMeldingV1
 import no.nav.dagpenger.migrering.arena.migrering.meldinger.MottattMelding
-import no.nav.dagpenger.migrering.arena.migrering.meldinger.lagreMelding
 import no.nav.dagpenger.migrering.arena.migrering.opplysninger.Opplysning
 import no.nav.dagpenger.migrering.arena.migrering.opplysninger.Opplysninger.aktiveProdusenter
 import java.time.LocalDate
@@ -102,10 +101,10 @@ class MigreringMediator(
         melding: MottattMelding<MigreringManglendeOpplysningerMeldingV1>,
         context: MessageContext,
     ) {
-        melding.hendelse.lagreMelding(migreringRepository, KafkaMeldingV1.KafkaMeldingOpprinnelse.Ekstern)
-        melding.packet().lagreMelding(
+        melding.lagre(
             migreringId = melding.hendelse.migreringId,
             ident = melding.hendelse.ident,
+            opprinnelse = KafkaMeldingV1.KafkaMeldingOpprinnelse.Ekstern,
             migreringRepository = migreringRepository,
         )
 
@@ -140,12 +139,24 @@ class MigreringMediator(
                 opplysninger = opplysninger,
             ).also {
                 it.publiser(context)
-                it.lagreMelding(migreringRepository, KafkaMeldingV1.KafkaMeldingOpprinnelse.Intern)
                 migreringRepository.markereOpplysningerSomMigrert(
                     migreringId = melding.hendelse.migreringId,
                     opplysninger = opplysninger,
                 )
             }
+    }
+
+    @WithSpan("migrering.opplysninger")
+    internal fun håndterOpplysninger(
+        melding: MottattMelding<MigreringOpplysningerMeldingV1>,
+        context: MessageContext,
+    ) {
+        melding.lagre(
+            migreringId = melding.hendelse.migreringId,
+            ident = melding.hendelse.ident,
+            opprinnelse = KafkaMeldingV1.KafkaMeldingOpprinnelse.Intern,
+            migreringRepository = migreringRepository,
+        )
     }
 
     @WithSpan("migrering.simulering_resultat")
