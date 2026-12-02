@@ -18,6 +18,7 @@ object Configuration {
     private val defaultProperties =
         ConfigurationMap(
             mapOf(
+                "inntekt.api.url" to "http://dp-inntekt-api/",
                 "RAPID_APP_NAME" to "dp-migrering",
                 "KAFKA_CONSUMER_GROUP_ID" to "dp-migrering-v1",
                 "KAFKA_RAPID_TOPIC" to "teamdagpenger.rapid.v1",
@@ -45,6 +46,10 @@ object Configuration {
 
     val properties =
         ConfigurationProperties.systemProperties() overriding EnvironmentVariables() overriding defaultProperties
+
+    val inntektApiUrl = properties[Key("inntekt.api.url", stringType)]
+
+    val dpInntektApiScope by lazy { properties[Key("DP_INNTEKT_API_SCOPE", stringType)] }
 
     val config: Map<String, String> =
         properties.list().reversed().fold(emptyMap()) { map, pair ->

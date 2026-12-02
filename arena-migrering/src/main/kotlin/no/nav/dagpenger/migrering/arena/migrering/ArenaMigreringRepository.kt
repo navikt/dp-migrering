@@ -6,7 +6,7 @@ import kotliquery.Row
 import kotliquery.Session
 import kotliquery.queryOf
 import kotliquery.sessionOf
-import no.nav.dagpenger.inntekt.v1.Inntekt
+import no.nav.dagpenger.migrering.arena.migrering.opplysninger.verdier.InntektV1
 import java.time.LocalDateTime
 import javax.sql.DataSource
 
@@ -15,6 +15,7 @@ val kunSisteVedtakfakta: Set<String> = setOf("VEDTAK_1", "VEDTAK_2", "VEDTAK_3")
 
 interface ArenaMigreringRepository {
     val dataSource: Lazy<DataSource>
+    val inntektClient: InntektClientInterface
 
     private fun <R> session(block: (Session) -> R): R = sessionOf(dataSource.value).use(block)
 
@@ -59,7 +60,7 @@ interface ArenaMigreringRepository {
 
     fun hentInitiellTeller(sakId: Int): List<ArenaSakMigrering.ArenaInitiellTellerMigrering>
 
-    fun hentSakTilMigrering(
+    suspend fun hentSakTilMigrering(
         sakId: Int,
         migreringTidspunkt: LocalDateTime,
     ): ArenaSakMigrering =
@@ -82,7 +83,7 @@ interface ArenaMigreringRepository {
 
     fun hentIdentForSak(sakId: Int): String
 
-    fun hentInntekt(sakId: Int): Inntekt?
+    suspend fun hentInntekt(sakId: Int): InntektV1?
 
     fun hentDeks(sakId: Int): List<ArenaSakMigrering.ArenaRetttighetstypeMigrering>
 

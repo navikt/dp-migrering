@@ -21,3 +21,5 @@ kafka:
   pool: nav-prod
 
 wonderwalled: true
+
+dp_inntekt_api_scope: api://prod-gcp.teamdagpenger.dp-inntekt-api/.default

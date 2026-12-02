@@ -20,8 +20,10 @@ import no.nav.dagpenger.migrering.api.apiConfig
 import no.nav.dagpenger.migrering.api.auth.AuthFactory
 import no.nav.dagpenger.migrering.api.statusPagesConfig
 import no.nav.dagpenger.migrering.arena.migrering.ArenaMigreringOracleRepository
+import no.nav.dagpenger.migrering.arena.migrering.InntektClient
 import no.nav.dagpenger.migrering.arena.migrering.MigreringMediator
 import no.nav.dagpenger.migrering.arena.migrering.MigreringRepositoryPostgres
+import no.nav.dagpenger.migrering.arena.migrering.dpInntektApiTokenProvider
 import no.nav.dagpenger.migrering.arena.migrering.mottak.BehandlingOpprettetMottak
 import no.nav.dagpenger.migrering.arena.migrering.mottak.ForslagTilBehandlingsresultatMottak
 import no.nav.dagpenger.migrering.arena.migrering.mottak.MigreringAvbruttMottak
@@ -67,7 +69,16 @@ internal class ApplicationBuilder(
                 )
             val migreringMediator =
                 MigreringMediator(
-                    arenaMigreringRepository = ArenaMigreringOracleRepository(dataSource),
+                    arenaMigreringRepository =
+                        ArenaMigreringOracleRepository(
+                            dataSource,
+                            InntektClient(
+                                tokenProvider = {
+                                    dpInntektApiTokenProvider.clientCredentials(Configuration.dpInntektApiScope).access_token
+                                        ?: throw RuntimeException("Klarte ikke hente token")
+                                },
+                            ),
+                        ),
                     migreringRepository = MigreringRepositoryPostgres(postgresDataSourceBuilder.dbsession),
                     rapid = rapid,
                     migreringsScope = migreringsScope,

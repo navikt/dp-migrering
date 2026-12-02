@@ -5,6 +5,9 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
 import io.mockk.Runs
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
@@ -45,7 +48,7 @@ class StartMigreringMottakSpec :
                 val migrering = test.startMigrering()
 
                 verify(exactly = 1) { test.repository.lagreMigrering(migrering) }
-                verify(exactly = 0) {
+                coVerify(exactly = 0) {
                     test.arenaMigreringRepository.hentSakTilMigrering(any(), any())
                     test.repository.lagreOpplysninger(any(), any())
                 }
@@ -55,7 +58,7 @@ class StartMigreringMottakSpec :
 
                 rapid.inspektør.size shouldBe 1
                 rapid.inspektør.message(0)["migreringId"].asString() shouldBe migrering.migreringId.toString()
-                verifyOrder {
+                coVerifyOrder {
                     test.repository.lagreMigrering(migrering)
                     test.arenaMigreringRepository.hentSakTilMigrering(
                         migrering.sakId,
@@ -92,7 +95,7 @@ class StartMigreringMottakSpec :
                 shouldThrow<IllegalStateException> { test.startMigrering() }
                 testScheduler.runCurrent()
 
-                verify(exactly = 0) {
+                coVerify(exactly = 0) {
                     test.arenaMigreringRepository.hentSakTilMigrering(any(), any())
                     test.repository.lagreOpplysninger(any(), any())
                 }
@@ -105,7 +108,7 @@ class StartMigreringMottakSpec :
                 val migreringsScope =
                     CoroutineScope(backgroundScope.coroutineContext + SupervisorJob(backgroundScope.coroutineContext[Job]))
                 val test = StartMigreringTest(migreringsScope = migreringsScope)
-                every { test.arenaMigreringRepository.hentSakTilMigrering(any(), any()) } throws
+                coEvery { test.arenaMigreringRepository.hentSakTilMigrering(any(), any()) } throws
                     IllegalStateException("Kunne ikke hente opplysninger")
 
                 test.startMigrering()
@@ -115,7 +118,7 @@ class StartMigreringMottakSpec :
                 verify(exactly = 0) { test.repository.lagreOpplysninger(any(), any()) }
                 test.rapid.inspektør.size shouldBe 0
 
-                every { test.arenaMigreringRepository.hentSakTilMigrering(any(), any()) } returns test.sak
+                coEvery { test.arenaMigreringRepository.hentSakTilMigrering(any(), any()) } returns test.sak
                 val migrering = test.startMigrering()
                 testScheduler.runCurrent()
 
@@ -150,7 +153,7 @@ class StartMigreringMottakSpec :
                 backgroundScope.cancel()
                 testScheduler.runCurrent()
 
-                verify(exactly = 0) {
+                coVerify(exactly = 0) {
                     test.arenaMigreringRepository.hentSakTilMigrering(any(), any())
                     test.repository.lagreOpplysninger(any(), any())
                 }
@@ -213,7 +216,7 @@ private class StartMigreringTest(
     init {
         every { arenaMigreringRepository.hentIdentForSak(12345) } returns "testident"
 
-        every { arenaMigreringRepository.hentSakTilMigrering(12345, any()) } returns sak
+        coEvery { arenaMigreringRepository.hentSakTilMigrering(12345, any()) } returns sak
         every { repository.lagreMigrering(any()) } just Runs
         every { repository.lagreOpplysninger(any(), any()) } just Runs
         every { repository.lagreMigreringHendelse(any(), any(), any(), any(), any(), any(), any()) } just Runs

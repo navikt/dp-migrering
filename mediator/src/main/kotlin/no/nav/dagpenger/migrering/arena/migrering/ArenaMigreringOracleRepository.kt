@@ -4,12 +4,14 @@ package no.nav.dagpenger.migrering.arena.migrering
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import no.nav.dagpenger.inntekt.v1.Inntekt
+import no.nav.dagpenger.migrering.arena.migrering.opplysninger.verdier.InntektV1
 import no.nav.dagpenger.migrering.objectMapper
 import java.time.LocalDateTime
 import javax.sql.DataSource
 
 class ArenaMigreringOracleRepository(
     override val dataSource: Lazy<DataSource>,
+    override val inntektClient: InntektClientInterface,
 ) : ArenaMigreringRepository {
     companion object {
         private val logger = KotlinLogging.logger {}
@@ -334,7 +336,13 @@ class ArenaMigreringOracleRepository(
         throw IllegalStateException("Fant ikke ident for sakId: $sakId")
     }
 
-    override fun hentInntekt(sakId: Int): Inntekt? {
+    override suspend fun hentInntekt(sakId: Int): InntektV1? {
+        val hentInntekt = hentInntektFraArena(sakId)
+        hentInntekt ?: return null
+        return inntektClient.hentInntekt(hentInntekt.inntektsId)
+    }
+
+    private fun hentInntektFraArena(sakId: Int): Inntekt? {
         // Kolon i datoformatet må siteres for å unngå navngitte Kotliquery-parametere.
         // language=oracle
         return select(

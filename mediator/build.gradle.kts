@@ -11,6 +11,8 @@ repositories {
 
 dependencies {
 
+    val dpBibliotekerVersion = "2026.10.22-06.22.e2d33d69479c"
+
     implementation(project(path = ":konfigurasjon"))
     implementation(project(path = ":openapi"))
     implementation(project(path = ":arena-innsyn"))
@@ -34,11 +36,14 @@ dependencies {
     implementation("org.slf4j:slf4j-api:2.0.20")
     implementation("ch.qos.logback:logback-classic:1.6.8")
     implementation("io.ktor:ktor-server-sse:${libs.versions.ktor.get()}")
+    implementation("no.nav.dagpenger:oauth2-klient:$dpBibliotekerVersion")
 
     implementation(libs.bundles.postgres)
 
     implementation(libs.bundles.ktor.client)
     implementation(libs.bundles.ktor.server)
+    implementation("no.nav.dagpenger:ktor-client-metrics:2026.11.12-12.16.6c115ef19241")
+
     implementation("io.ktor:ktor-server-core-jvm:${libs.versions.ktor.get()}")
     implementation("io.ktor:ktor-server-cio:${libs.versions.ktor.get()}")
     implementation("io.ktor:ktor-server-swagger:${libs.versions.ktor.get()}")
