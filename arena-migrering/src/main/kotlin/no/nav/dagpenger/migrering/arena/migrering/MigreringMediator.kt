@@ -82,7 +82,7 @@ class MigreringMediator(
         val feilhåndterer =
             CoroutineExceptionHandler { _, feil ->
                 withLoggingContext("migreringId" to migrering.migreringId.toString()) {
-                    logger.error { "Oppstart av migrering feilet: ${feil.javaClass.simpleName}" }
+                    logger.error { "Oppstart av migrering feilet: $feil" }
                 }
             }
 
