@@ -50,7 +50,9 @@ spec:
     - name: STPETER_SCOPE
       value: "{{stpeter.scope}}"
     - name: DP_INNTEKT_API_SCOPE
-      value: "{{dp_inntekt_api_scope}}"
+      value: "{{inntekt.api.scope}}"
+    - name: DP_INNTEKT_API_URL
+      value: "http://{{inntekt.api.host}}/"
   envFrom:
     - secret: dp-migrering-unleash-api-token
     - secret: dp-migrering-oracle
@@ -104,7 +106,7 @@ spec:
       external:
         - host: teamdagpenger-unleash-api.nav.cloud.nais.io
       rules:
-        - application: "{{dp-inntekt-api}}"
+        - application: {{inntekt.api.host}}
         - application: logging
           namespace: nais-system
         - application: dp-stpeter

@@ -24,5 +24,7 @@ kafka:
 
 wonderwalled: true
 
-dp_inntekt_api_scope: api://dev-gcp.teamdagpenger.dp-inntekt-api/.default
-dp-inntekt-api: dp-inntekt-api-q1
+inntekt:
+  api:
+    host: dp-inntekt-api-q1
+    scope: api://dev-gcp.teamdagpenger.dp-inntekt-api/.default
