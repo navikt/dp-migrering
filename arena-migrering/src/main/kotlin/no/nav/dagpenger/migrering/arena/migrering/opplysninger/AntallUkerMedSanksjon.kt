@@ -19,7 +19,7 @@ class AntallUkerMedSanksjon : HeltallsOpplysningProdusent {
 
         return Opplysning(
             navn = opplysningsNavn,
-            verdi = verdi(fakta?.verdi) ?: 0,
+            verdi = verdi(fakta?.verdi) ?: 18,
             gyldigFraOgMed = fakta?.gyldigFra ?: kontekst.opprettetTidspunkt.toLocalDate(),
             uuid = opplysningsId,
         )

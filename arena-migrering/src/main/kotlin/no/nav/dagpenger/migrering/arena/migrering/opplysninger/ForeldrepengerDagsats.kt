@@ -21,7 +21,7 @@ class ForeldrepengerDagsats : PengeOpplysningProdusent {
     override suspend fun produser(kontekst: MigreringsKontekst): Opplysning<BigDecimal> =
         Opplysning(
             navn = opplysningsNavn,
-            verdi = 1000.toBigDecimal(),
+            verdi = 0.toBigDecimal(),
             gyldigFraOgMed = kontekst.opprettetTidspunkt.toLocalDate(),
             uuid = opplysningsId,
         )

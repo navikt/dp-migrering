@@ -15,7 +15,7 @@ class MinimumVanligArbeidstid : DesimaltallsOpplysningProdusent {
     override suspend fun produser(kontekst: MigreringsKontekst): Opplysning<Double> =
         Opplysning(
             navn = opplysningsNavn,
-            verdi = 0.0,
+            verdi = 18.75,
             gyldigFraOgMed = kontekst.opprettetTidspunkt.toLocalDate(),
             uuid = opplysningsId,
         )

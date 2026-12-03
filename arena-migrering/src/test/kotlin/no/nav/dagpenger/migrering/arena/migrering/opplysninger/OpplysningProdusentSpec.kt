@@ -152,7 +152,7 @@ class OpplysningProdusentSpec :
             listOf(
                 EtterlonnBelop() to 0,
                 ForbruktEgenandel() to 25000,
-                ForeldrepengerDagsats() to 1000,
+                ForeldrepengerDagsats() to 0,
                 GarantilottFraGarantikassenForFiskereBelop() to 0,
                 OmsorgspengerDagsats() to 0,
                 OppleringspengerDagsats() to 0,
@@ -179,7 +179,7 @@ class OpplysningProdusentSpec :
         }
 
         "bruker desimaltall for minimum vanlig arbeidstid" {
-            MinimumVanligArbeidstid().produser(kontekst()).verdi.shouldBeInstanceOf<Double>() shouldBe 0.0
+            MinimumVanligArbeidstid().produser(kontekst()).verdi.shouldBeInstanceOf<Double>() shouldBe 18.75
         }
 
         val komplekseVerdier =

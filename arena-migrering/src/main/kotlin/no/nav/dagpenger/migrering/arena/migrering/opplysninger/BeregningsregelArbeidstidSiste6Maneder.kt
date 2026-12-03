@@ -13,7 +13,7 @@ class BeregningsregelArbeidstidSiste6Maneder : BoolskOpplysningProdusent {
     override val opplysningsNavn: String = "Beregningsregel: Arbeidstid siste 6 måneder"
 
     override suspend fun produser(kontekst: MigreringsKontekst): Opplysning<Boolean> {
-        val fakta = kontekst.sakTilMigrering.vedtakfakta.firstOrNull { fakta -> fakta.kode == "ARBTIDREG" }
+        val fakta = kontekst.sakTilMigrering.vedtakfakta.firstOrNull { fakta -> fakta.kode == "ARBTREGKOD" }
 
         return Opplysning(
             navn = opplysningsNavn,
