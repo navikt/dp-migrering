@@ -23,3 +23,4 @@ kafka:
 wonderwalled: true
 
 dp_inntekt_api_scope: api://prod-gcp.teamdagpenger.dp-inntekt-api/.default
+dp-inntekt-api: dp-inntekt-api
