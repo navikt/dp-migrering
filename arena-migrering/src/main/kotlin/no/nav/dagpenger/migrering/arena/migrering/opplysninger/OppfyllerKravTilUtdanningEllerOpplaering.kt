@@ -6,7 +6,7 @@ import java.util.UUID
 // Arena: vedtakfakta GODKJUTDAN? GODKJREDUS? vilkår UNDERUTD? Setter foreløpig dummy true og aktiv false
 class OppfyllerKravTilUtdanningEllerOpplaering : BoolskOpplysningProdusent {
     override val rolle = OpplysningProdusent.Rolle.Resultat
-    override val aktiv: Boolean = false
+    override val aktiv: Boolean = true
     override val status: OpplysningProdusent.Status = OpplysningProdusent.Status.Dummy
     override val opplysningsId: UUID = UUID.fromString("0194881f-9445-734c-a7ee-045edf29b52d")
     override val opplysningsNavn: String = "Oppfyller krav til utdanning eller opplæring"
