@@ -181,4 +181,7 @@ object Opplysninger {
         )
     val aktiveProdusenter: List<OpplysningProdusent<*>> = produsenter.filter { it.aktiv }
     val produsentMap: Map<UUID, OpplysningProdusent<*>> = aktiveProdusenter.associateBy { it.opplysningsId }
+    private val datatyper: Map<UUID, Datatype> = produsenter.associate { it.opplysningsId to it.datatype }
+
+    fun datatypeFor(opplysningId: UUID): Datatype? = datatyper[opplysningId]
 }

@@ -21,6 +21,7 @@ class MigreringManglendeOpplysningerMottak(
 ) : River.PacketListener {
     companion object {
         private val logger = KotlinLogging.logger {}
+        private val sikkerlogg = KotlinLogging.logger("tjenestekall.MigreringManglendeOpplysningerMottak")
     }
 
     init {
@@ -50,8 +51,12 @@ class MigreringManglendeOpplysningerMottak(
                 "migreringId" to packet["migreringId"].asString(),
             ) {
                 logger.info { "Mottok melding om manglende opplysninger for migrering" }
+                val hendelse =
+                    lesMeldingEllerAvvis(packet, MigreringManglendeOpplysningerMeldingV1.EVENT_NAME, logger) {
+                        MigreringManglendeOpplysningerMeldingV1.fra(packet)
+                    } ?: return
                 migreringMediator.håndterManglendeOpplysninger(
-                    MottattMelding(hendelse = MigreringManglendeOpplysningerMeldingV1.fra(packet), packet = packet),
+                    MottattMelding(hendelse = hendelse, packet = packet),
                     context,
                 )
             }
@@ -63,6 +68,7 @@ class MigreringManglendeOpplysningerMottak(
         context: MessageContext,
         metadata: MessageMetadata,
     ) {
-        logger.info { "Feil i melding om manglende opplysninger for migrering: ${problems.toExtendedReport()}" }
+        logger.info { "Feil i melding om manglende opplysninger for migrering" }
+        sikkerlogg.info { "Feil i melding om manglende opplysninger for migrering: ${problems.toExtendedReport()}" }
     }
 }

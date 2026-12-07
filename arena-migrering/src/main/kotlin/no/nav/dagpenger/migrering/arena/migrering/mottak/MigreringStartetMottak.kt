@@ -21,6 +21,7 @@ class MigreringStartetMottak(
 ) : River.PacketListener {
     companion object {
         private val logger = KotlinLogging.logger {}
+        private val sikkerlogg = KotlinLogging.logger("tjenestekall.MigreringStartetMottak")
     }
 
     init {
@@ -61,6 +62,7 @@ class MigreringStartetMottak(
         context: MessageContext,
         metadata: MessageMetadata,
     ) {
-        logger.error { "Feil ved mottak av melding om start migrering: ${problems.toExtendedReport()}" }
+        logger.error { "Feil ved mottak av melding om start migrering" }
+        sikkerlogg.error { "Feil ved mottak av melding om start migrering: ${problems.toExtendedReport()}" }
     }
 }

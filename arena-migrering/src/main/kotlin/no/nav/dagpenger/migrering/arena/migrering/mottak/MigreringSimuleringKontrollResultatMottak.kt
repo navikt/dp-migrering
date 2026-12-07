@@ -21,6 +21,7 @@ class MigreringSimuleringKontrollResultatMottak(
 ) : River.PacketListener {
     companion object {
         private val logger = KotlinLogging.logger {}
+        private val sikkerlogg = KotlinLogging.logger("tjenestekall.MigreringSimuleringKontrollResultatMottak")
     }
 
     init {
@@ -62,6 +63,7 @@ class MigreringSimuleringKontrollResultatMottak(
         context: MessageContext,
         metadata: MessageMetadata,
     ) {
-        logger.warn { "Feil i melding om avbrutt migrering: ${problems.toExtendedReport()}" }
+        logger.warn { "Feil i melding om avbrutt migrering" }
+        sikkerlogg.warn { "Feil i melding om avbrutt migrering: ${problems.toExtendedReport()}" }
     }
 }
