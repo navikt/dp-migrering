@@ -131,7 +131,7 @@ interface InntektsOpplysningProdusent : OpplysningProdusent<InntektV1> {
             ok = arenaOpplysning?.uuid == opplysningsId && arenaInntektsId == verdi.verdi,
             dpSakVerdi = verdi.verdi,
             arenaVerdi = arenaInntektsId,
-            datatype = datatype,
+            datatype = Datatype.Tekst,
         )
     }
 }
