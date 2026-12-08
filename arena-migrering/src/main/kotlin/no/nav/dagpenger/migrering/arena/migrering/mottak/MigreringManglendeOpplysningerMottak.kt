@@ -7,13 +7,10 @@ import com.github.navikt.tbd_libs.rapids_and_rivers_api.MessageMetadata
 import com.github.navikt.tbd_libs.rapids_and_rivers_api.MessageProblems
 import com.github.navikt.tbd_libs.rapids_and_rivers_api.RapidsConnection
 import io.github.oshai.kotlinlogging.KotlinLogging
-import io.github.oshai.kotlinlogging.withLoggingContext
 import io.micrometer.core.instrument.MeterRegistry
 import no.nav.dagpenger.migrering.arena.migrering.MigreringMediator
 import no.nav.dagpenger.migrering.arena.migrering.meldinger.MigreringManglendeOpplysningerMeldingV1
 import no.nav.dagpenger.migrering.arena.migrering.meldinger.MottattMelding
-import no.nav.dagpenger.migrering.konfigurasjon.Feature
-import no.nav.dagpenger.migrering.konfigurasjon.unleash
 
 class MigreringManglendeOpplysningerMottak(
     rapidsConnection: RapidsConnection,
@@ -46,20 +43,15 @@ class MigreringManglendeOpplysningerMottak(
         metadata: MessageMetadata,
         meterRegistry: MeterRegistry,
     ) {
-        if (unleash.isEnabled(Feature.START_MIGRERING.navn)) {
-            withLoggingContext(
-                "migreringId" to packet["migreringId"].asString(),
-            ) {
-                logger.info { "Mottok melding om manglende opplysninger for migrering" }
-                val hendelse =
-                    lesMeldingEllerAvvis(packet, MigreringManglendeOpplysningerMeldingV1.EVENT_NAME, logger) {
-                        MigreringManglendeOpplysningerMeldingV1.fra(packet)
-                    } ?: return
-                migreringMediator.håndterManglendeOpplysninger(
-                    MottattMelding(hendelse = hendelse, packet = packet),
-                    context,
-                )
-            }
+        vedMigreringEnabled {
+            val hendelse =
+                lesMeldingEllerAvvis(packet, MigreringManglendeOpplysningerMeldingV1.EVENT_NAME, logger) {
+                    MigreringManglendeOpplysningerMeldingV1.fra(packet)
+                } ?: return@vedMigreringEnabled
+            migreringMediator.håndterManglendeOpplysninger(
+                MottattMelding(hendelse = hendelse, packet = packet),
+                context,
+            )
         }
     }
 

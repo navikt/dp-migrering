@@ -2,6 +2,7 @@ package no.nav.dagpenger.migrering.arena.migrering
 
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
+import io.ktor.server.application.ApplicationCallPipeline
 import io.ktor.server.auth.authenticate
 import io.ktor.server.plugins.BadRequestException
 import io.ktor.server.plugins.NotFoundException
@@ -36,6 +37,13 @@ internal fun Application.arenaMigreringApi(
 ) {
     routing {
         route("/arena/migrering") {
+            intercept(ApplicationCallPipeline.Call) {
+                if (!unleash.isEnabled(Feature.START_MIGRERING.navn)) {
+                    throw FeatureNotEnabledException(
+                        message = "Feature for å starte migrering er deaktivert",
+                    )
+                }
+            }
             swaggerUI(path = "openapi", swaggerFile = "arena-migrering-api.yaml", {
             })
 
@@ -45,32 +53,26 @@ internal fun Application.arenaMigreringApi(
                 post("/sak/{sakId}") {
                     val sakId = call.parameters["sakId"]?.toInt() ?: throw BadRequestException("SakId mangler")
 
-                    if (unleash.isEnabled(Feature.START_MIGRERING.navn)) {
-                        val startMigreringRequest = call.receive<StartMigreringRequest>()
-                        val migrering =
-                            migreringMediator.startMigrering(
-                                sakId = sakId,
-                                initiertAv = call.oidcToken().navIdent(),
-                                simulering = startMigreringRequest.simulering,
-                                migreringsTidspunkt = startMigreringRequest.migreringsTidspunkt,
-                            )
-                        call.respond(
-                            HttpStatusCode.Created,
-                            StartMigreringResponse(
-                                sakId = sakId,
-                                migreringId = migrering.migreringId,
-                                simulering = migrering.simulering,
-                                initiertAv = migrering.initiertAv,
-                                ident = migrering.ident,
-                                migreringsTidspunkt = migrering.migreringTidspunkt,
-                                opprettetTidspunkt = migrering.opprettet,
-                            ),
+                    val startMigreringRequest = call.receive<StartMigreringRequest>()
+                    val migrering =
+                        migreringMediator.startMigrering(
+                            sakId = sakId,
+                            initiertAv = call.oidcToken().navIdent(),
+                            simulering = startMigreringRequest.simulering,
+                            migreringsTidspunkt = startMigreringRequest.migreringsTidspunkt,
                         )
-                    } else {
-                        throw FeatureNotEnabledException(
-                            message = "Feature for å starte migrering er deaktivert",
-                        )
-                    }
+                    call.respond(
+                        HttpStatusCode.Created,
+                        StartMigreringResponse(
+                            sakId = sakId,
+                            migreringId = migrering.migreringId,
+                            simulering = migrering.simulering,
+                            initiertAv = migrering.initiertAv,
+                            ident = migrering.ident,
+                            migreringsTidspunkt = migrering.migreringTidspunkt,
+                            opprettetTidspunkt = migrering.opprettet,
+                        ),
+                    )
                 }
                 get("/{migreringId}") {
                     val migreringId =
