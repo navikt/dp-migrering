@@ -14,7 +14,7 @@ class AntallDagerSomErForbrukt : HeltallsOpplysningProdusent {
 
     override suspend fun produser(kontekst: MigreringsKontekst): Opplysning<Int> {
         val opplysningGjen =
-            kontekst.sakTilMigrering.gjenstaendeTeller.firstOrNull { it.kode == "GJENNTELLER" && it.kodetype == "DPTEL" }
+            kontekst.sakTilMigrering.gjenstaendeTeller.firstOrNull { it.kode == "GJENTELLER" && it.kodetype == "DPTEL" }
         val opplysningInit =
             kontekst.sakTilMigrering.initiellTeller.firstOrNull { it.kode == "INITTELLER" && it.kodetype == "DPTEL" }
 

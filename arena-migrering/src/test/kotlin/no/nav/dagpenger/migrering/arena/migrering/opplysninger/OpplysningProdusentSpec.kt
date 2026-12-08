@@ -112,7 +112,7 @@ class OpplysningProdusentSpec :
                 listOfNotNull(kode?.let { ArenaSakMigrering.ArenaSatsMigrering(it, verdi, dato) })
             every { sak.gjenstaendeTeller } returns
                 listOfNotNull(
-                    kode?.let { ArenaSakMigrering.ArenaGjenstaendeTellerMigrering("GJENNTELLER", it, verdi, dato) },
+                    kode?.let { ArenaSakMigrering.ArenaGjenstaendeTellerMigrering("GJENTELLER", it, verdi, dato) },
                 )
             return MigreringsKontekst(sak, "testbruker", opprettetTidspunkt = dato.atStartOfDay())
         }

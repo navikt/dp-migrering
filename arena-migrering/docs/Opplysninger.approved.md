@@ -118,7 +118,7 @@
 |01948d43-e218-76f1-b29b-7e604241d98a|Oppfyller kravet til verneplikt|Verifisert|Resultat|true|
 |0194881f-9442-707b-a6ee-e96c06877be1|Oppfyller kravet til å være registrert som arbeidssøker|Verifisert|Resultat|true|
 |0194881f-9447-7e36-a569-3e9f42bff9f7|Oppfyller krav til ikke utestengt|Dummy|Resultat|true|
-|0194881f-9445-734c-a7ee-045edf29b52d|Oppfyller krav til utdanning eller opplæring|Dummy|Resultat|true|
+|0194881f-9445-734c-a7ee-045edf29b52d|Oppfyller krav til utdanning eller opplæring|Dummy|Resultat|false|
 |019d870c-6847-71fa-89d2-81a53d19cfcf|Oppfyller meldeplikt|Dummy|Resultat|true|
 |0194881f-9443-72b4-8b30-5f6cdb24d54a|Oppfyller unntak for opphold i Norge|Dummy|Fakta|true|
 |01a0d282-3d10-772b-83fa-7ce6660e7d8b|Oppfyller vilkårene til etablering av egen virksomhet|Dummy|Resultat|true|

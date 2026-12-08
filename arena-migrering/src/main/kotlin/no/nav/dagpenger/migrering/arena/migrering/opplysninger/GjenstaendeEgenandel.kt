@@ -15,7 +15,7 @@ class GjenstaendeEgenandel : PengeOpplysningProdusent {
 
     override suspend fun produser(kontekst: MigreringsKontekst): Opplysning<BigDecimal> {
         val opplysning =
-            kontekst.sakTilMigrering.gjenstaendeTeller.firstOrNull { it.kode == "GJENNTELLER" && it.kodetype == "EGENA" }
+            kontekst.sakTilMigrering.gjenstaendeTeller.firstOrNull { it.kode == "GJENTELLER" && it.kodetype == "EGENA" }
 
         if (opplysning == null) {
             vedManglendeOpplysning()

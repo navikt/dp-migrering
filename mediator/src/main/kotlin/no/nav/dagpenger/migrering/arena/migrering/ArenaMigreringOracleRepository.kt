@@ -266,7 +266,7 @@ class ArenaMigreringOracleRepository(
             select(
                 // language=oracle
                 """
-                SELECT 'GJENNTELLER'         AS kolonne
+                SELECT 'GJENTELLER'          AS kolonne
                      , kb.kvotetypekode      AS kvotetypekode
                      , bl.verdi              AS verdi
                      , bl.mod_dato           AS mod_dato
@@ -296,17 +296,22 @@ class ArenaMigreringOracleRepository(
             select(
                 // language=oracle
                 """
+                WITH pers AS ( SELECT s.objekt_id person_id
+                               FROM   sak s
+                               WHERE  s.tabellnavnalias = 'PERS' 
+                               AND    s.sak_id = :sakId ) 
                 SELECT 'INITTELLER'              AS kolonne
                      , kb.kvotetypekode          AS kvotetypekode
-                     , sum(kb.antall_bevegelse)  AS verdi
-                     , MIN(kb.dato_hendelse)     AS mod_dato
+                     , kb.antall_bevegelse       AS verdi
+                     , kb.dato_hendelse          AS mod_dato
                 FROM   kvotebruk kb 
+                JOIN   pers p ON p.person_id = kb.person_id
                 WHERE  kb.posteringtypekode IN ('INIT','NULLE') 
-                AND    kb.tabellnavnalias_grunnlag = 'VEDTAK' 
-                AND    kb.objekt_id_grunnlag IN ( SELECT vedtak_id 
-                                                  FROM   vedtak 
-                                                  WHERE  sak_id = :sakId) 
-                group by kb.kvotetypekode
+                AND    kb.dato_hendelse >= ( SELECT MAX(kb2.dato_hendelse) 
+                                           FROM   kvotebruk kb2
+                                           WHERE  kb2.person_id = kb.person_id
+                                           AND    kb2.posteringtypekode IN ('INIT','NULLE')
+                                           AND    kb2.kvotetypekode = kb.kvotetypekode)
                 """.trimIndent(),
                 mapOf("sakId" to sakId),
             ) { row ->
