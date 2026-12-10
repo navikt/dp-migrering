@@ -65,7 +65,7 @@ dependencies {
     testImplementation("org.testcontainers:testcontainers-oracle-free:2.0.5")
     testImplementation(libs.bundles.postgres.test)
     testImplementation("no.nav.dagpenger:stpeter-plugin-test:2026.11.19-18.47.94546ad11953")
-    testRuntimeOnly("org.flywaydb:flyway-database-oracle:13.13.0")
+    testRuntimeOnly("org.flywaydb:flyway-database-oracle:13.14.0")
 }
 
 application {
