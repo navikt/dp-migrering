@@ -9,7 +9,231 @@ servers:
   - url: https://dp-migrering.intern.dev.nav.no
     description: dev
 paths:
+  /arena/migrering/hendelse/{hendelseId}:
+    get:
+      summary: Henter en hendelse for én migrering
+      description: |
+        Krever saksbehandlergruppe og tilgang til personen i StPeter.
+      tags:
+        - Arena migrering
+      security:
+        - azureAd: [ ]
+      parameters:
+        - name: hendelseId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        "200":
+          description: Hendelsen ble funnet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigreringHendelseResponse"
+        "400":
+          description: Ugyldig HendelseId
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/HttpProblem"
+        "401":
+          description: Manglende eller ugyldig autentisering
+        "403":
+          description: Ingen tilgang til personen eller hendelsen finnes ikke
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/HttpProblem"
+  /arena/migrering/melding/{meldingId}/raw:
+    get:
+      summary: Henter rå JSON for en migreringsmelding
+      description: |
+        Krever saksbehandlergruppe og tilgang til personen i StPeter.
+      tags:
+        - Arena migrering
+      security:
+        - azureAd: [ ]
+      parameters:
+        - name: meldingId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Migreringsmeldingen ble funnet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonMessage"
+        "400":
+          description: Ugyldig MeldingId
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/HttpProblem"
+        "401":
+          description: Manglende eller ugyldig autentisering
+        "403":
+          description: Ingen tilgang til personen eller meldingen finnes ikke
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/HttpProblem"
+  /arena/migrering/{migreringId}/oppdateringer:
+    get:
+      summary: Strømmer lagrede hendelser for én migrering
+      description: |
+        Krever saksbehandlergruppe og tilgang til personen i StPeter.
+        Hendelser sendes i stigende database-ID med hendelsesnavnet som `event`,
+        database-ID som `id` og lagret hendelses-JSON som `data`.
+        Uten cursor sendes historikken fra starten. Ved gjenoppkobling sendes bare
+        hendelser med ID større enn cursor. `Last-Event-ID` har forrang over `since`.
+        Strømmen sender `event: ping` med `data: {}` etter 20 sekunder uten hendelser.
+        Etter 15 minutter, eller før token utløper, sendes `event: close` med
+        `data: {"reason":"reauth"}`. Klienten må da hente et nytt token og koble til
+        med siste mottatte hendelses-ID. Hendelser hentes i puljer på 10, med
+        to sekunders pause når det ikke finnes nye hendelser.
+        Bruk en SSE-klient som kan sende Authorization-header.
+      tags:
+        - Arena migrering
+      security:
+        - azureAd: [ ]
+      parameters:
+        - name: migreringId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: Last-Event-ID
+          in: header
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+        - name: since
+          in: query
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+            default: 0
+      responses:
+        "200":
+          description: Hendelsesstrøm. Ping og close har ingen hendelses-ID.
+          content:
+            text/event-stream:
+              schema:
+                type: string
+              example: |
+                event: migrering_startet
+                data: {"id": 42, "hendelse": "migrering_startet", "tidspunkt": "2024-06-05T12:34:56Z", "opprinnelse": "Intern"}
+                id: 42
+        "400":
+          description: Ugyldig migreringId eller cursor
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/HttpProblem"
+        "401":
+          description: Manglende eller ugyldig autentisering
+        "403":
+          description: Ingen tilgang til personen eller migreringen finnes ikke
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/HttpProblem"
+        "429":
+          description: Grensen på 100 samtidige strømmer per applikasjonsinstans er nådd
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+              description: Antall sekunder før klienten kan prøve igjen
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/HttpProblem"
+  /arena/migrering/{migreringId}:
+    get:
+      summary: Henter en migrering
+      description: |
+        Krever saksbehandlergruppe og tilgang til personen i StPeter.
+      tags:
+        - Arena migrering
+      security:
+        - azureAd: [ ]
+      parameters:
+        - name: migreringId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Migreringen ble funnet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StartMigreringResponse"
+        "400":
+          description: Ugyldig migreringId
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/HttpProblem"
+        "401":
+          description: Manglende eller ugyldig autentisering
+        "403":
+          description: Ingen tilgang til personen eller migreringen finnes ikke
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/HttpProblem"
   /arena/migrering/sak/{sakId}:
+    get:
+      summary: Henter alle migreringer for en sak
+      description: |
+        Krever saksbehandlergruppe og tilgang til personen i StPeter.
+      tags:
+        - Arena migrering
+      security:
+        - azureAd: [ ]
+      parameters:
+        - name: sakId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Migreringene ble funnet
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StartMigreringResponse"
+        "400":
+          description: Ugyldig SakId
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/HttpProblem"
+        "401":
+          description: Manglende eller ugyldig autentisering
+        "403":
+          description: Ingen tilgang til personen eller ingen migreringer finnes for denne saken
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/HttpProblem"
     post:
       summary: Starter migrering av en sak fra Arena
       parameters:
@@ -43,15 +267,481 @@ paths:
                 $ref: "#/components/schemas/HttpProblem"
 components:
   schemas:
+    PengeVerdi:
+      type: number
+      format: bigdecimal
+
+    JsonMessage:
+      type: string
+
+    TekstVerdi:
+      type: string
+
+    DatoVerdi:
+      type: string
+      format: date
+
+    HeltallVerdi:
+      type: integer
+      format: int32
+
+
+    UlidVerdi:
+      type: string
+
+
+    DesimaltallVerdi:
+      type: number
+      format: double
+
+
+    BoolskVerdi:
+      type: boolean
+
+    Barneliste:
+      type: array
+      items:
+        $ref: '#/components/schemas/BarnVerdi'
+
+    BarnVerdi:
+      type: object
+      properties:
+        kilde:
+          type: string
+          enum: [ "Register", "Søknad", "Saksbehandler" ]
+        ident:
+          type: string
+          description: Fødselsnummer eller D-nummer for barn fra Folkeregisteret
+        fødselsdato:
+          type: string
+          format: date
+        fornavnOgMellomnavn:
+          type: string
+        etternavn:
+          type: string
+        statsborgerskap:
+          type: string
+          deprecated: true
+        oppholdsland:
+          type: string
+        forsørgeransvar:
+          type: boolean
+        kvalifiserer:
+          type: boolean
+        begrunnelse:
+          type: string
+      required:
+        - fødselsdato
+        #- oppholdsland
+        - forsørgeransvar
+        #- begrunnelse
+        - kvalifiserer
+
+    OpplysningDatatype:
+      type: string
+      enum: [ tekst, barn, inntekt, dato, heltall, desimaltall, penger, ulid, boolsk ]
+
+    ArenaOpplysningVerdi:
+      description: |
+        Verdi for en opplysning fra Arena. Skiller seg fra TypetOpplysningVerdi ved at inntekt er et objekt
+        og ikke en tekst.
+      oneOf:
+        - $ref: '#/components/schemas/TekstOpplysningVerdi'
+        - $ref: '#/components/schemas/DatoOpplysningVerdi'
+        - $ref: '#/components/schemas/HeltallOpplysningVerdi'
+        - $ref: '#/components/schemas/DesimaltallOpplysningVerdi'
+        - $ref: '#/components/schemas/PengeOpplysningVerdi'
+        - $ref: '#/components/schemas/BoolskOpplysningVerdi'
+        - $ref: '#/components/schemas/BarnOpplysningVerdi'
+        - $ref: '#/components/schemas/UlidOpplysningVerdi'
+        - $ref: '#/components/schemas/InntektOpplysningVerdi'
+      discriminator:
+        propertyName: datatype
+        mapping:
+          tekst: '#/components/schemas/TekstOpplysningVerdi'
+          dato: '#/components/schemas/DatoOpplysningVerdi'
+          heltall: '#/components/schemas/HeltallOpplysningVerdi'
+          desimaltall: '#/components/schemas/DesimaltallOpplysningVerdi'
+          penger: '#/components/schemas/PengeOpplysningVerdi'
+          boolsk: '#/components/schemas/BoolskOpplysningVerdi'
+          barn: '#/components/schemas/BarnOpplysningVerdi'
+          ulid: '#/components/schemas/UlidOpplysningVerdi'
+          inntekt: '#/components/schemas/InntektOpplysningVerdi'
+
+    InntektOpplysningVerdi:
+      type: object
+      required: [ datatype, verdi ]
+      properties:
+        datatype:
+          type: string
+          enum: [ inntekt ]
+        verdi:
+          $ref: '#/components/schemas/InntektVerdi'
+
+    InntektVerdi:
+      type: object
+      required: [ inntektsId, inntektsListe, sisteAvsluttendeKalenderMåned ]
+      properties:
+        inntektsId:
+          type: string
+        inntektsListe:
+          type: array
+          items:
+            $ref: '#/components/schemas/KlassifisertInntektManedVerdi'
+        manueltRedigert:
+          type: boolean
+        begrunnelseManueltRedigert:
+          type: string
+        sisteAvsluttendeKalenderMåned:
+          type: string
+          description: Måned på formatet ÅÅÅÅ-MM
+          example: "2026-01"
+        hentetTidspunkt:
+          type: string
+          format: date-time
+
+    KlassifisertInntektManedVerdi:
+      type: object
+      required: [ årMåned, klassifiserteInntekter ]
+      properties:
+        årMåned:
+          type: string
+          description: Måned på formatet ÅÅÅÅ-MM
+          example: "2026-01"
+        klassifiserteInntekter:
+          type: array
+          items:
+            $ref: '#/components/schemas/KlassifisertInntektVerdi'
+        harAvvik:
+          type: boolean
+
+    KlassifisertInntektVerdi:
+      type: object
+      required: [ beløp, inntektKlasse ]
+      properties:
+        beløp:
+          $ref: '#/components/schemas/PengeVerdi'
+        inntektKlasse:
+          $ref: '#/components/schemas/InntektKlasseVerdi'
+
+    InntektKlasseVerdi:
+      type: string
+      enum:
+        - ARBEIDSINNTEKT
+        - DAGPENGER
+        - DAGPENGER_FANGST_FISKE
+        - SYKEPENGER_FANGST_FISKE
+        - FANGST_FISKE
+        - SYKEPENGER
+        - TILTAKSLØNN
+        - PLEIEPENGER
+        - OMSORGSPENGER
+        - OPPLÆRINGSPENGER
+
+    TypetOpplysningVerdi:
+      oneOf:
+        - $ref: '#/components/schemas/TekstOpplysningVerdi'
+        - $ref: '#/components/schemas/DatoOpplysningVerdi'
+        - $ref: '#/components/schemas/HeltallOpplysningVerdi'
+        - $ref: '#/components/schemas/DesimaltallOpplysningVerdi'
+        - $ref: '#/components/schemas/PengeOpplysningVerdi'
+        - $ref: '#/components/schemas/BoolskOpplysningVerdi'
+        - $ref: '#/components/schemas/BarnOpplysningVerdi'
+        - $ref: '#/components/schemas/UlidOpplysningVerdi'
+        - $ref: '#/components/schemas/PeriodeOpplysningVerdi'
+      discriminator:
+        propertyName: datatype
+        mapping:
+          tekst: '#/components/schemas/TekstOpplysningVerdi'
+          inntekt: '#/components/schemas/TekstOpplysningVerdi'
+          dato: '#/components/schemas/DatoOpplysningVerdi'
+          heltall: '#/components/schemas/HeltallOpplysningVerdi'
+          desimaltall: '#/components/schemas/DesimaltallOpplysningVerdi'
+          penger: '#/components/schemas/PengeOpplysningVerdi'
+          boolsk: '#/components/schemas/BoolskOpplysningVerdi'
+          barn: '#/components/schemas/BarnOpplysningVerdi'
+          ulid: '#/components/schemas/UlidOpplysningVerdi'
+          periode: '#/components/schemas/PeriodeOpplysningVerdi'
+
+    TekstOpplysningVerdi:
+      type: object
+      required: [ datatype, verdi ]
+      properties:
+        datatype:
+          type: string
+          enum: [ tekst, inntekt ]
+        verdi:
+          $ref: '#/components/schemas/TekstVerdi'
+
+    DatoOpplysningVerdi:
+      type: object
+      required: [ datatype, verdi ]
+      properties:
+        datatype:
+          type: string
+          enum: [ dato ]
+        verdi:
+          $ref: '#/components/schemas/DatoVerdi'
+
+    HeltallOpplysningVerdi:
+      type: object
+      required: [ datatype, verdi ]
+      properties:
+        datatype:
+          type: string
+          enum: [ heltall ]
+        verdi:
+          $ref: '#/components/schemas/HeltallVerdi'
+
+    DesimaltallOpplysningVerdi:
+      type: object
+      required: [ datatype, verdi ]
+      properties:
+        datatype:
+          type: string
+          enum: [ desimaltall ]
+        verdi:
+          $ref: '#/components/schemas/DesimaltallVerdi'
+        enhet:
+          type: string
+          enum: [ timer, prosent, G, dager, uker, måneder, år ]
+
+    PengeOpplysningVerdi:
+      type: object
+      required: [ datatype, verdi ]
+      properties:
+        datatype:
+          type: string
+          enum: [ penger ]
+        verdi:
+          $ref: '#/components/schemas/PengeVerdi'
+
+    BoolskOpplysningVerdi:
+      type: object
+      required: [ datatype, verdi ]
+      properties:
+        datatype:
+          type: string
+          enum: [ boolsk ]
+        verdi:
+          $ref: '#/components/schemas/BoolskVerdi'
+
+    BarnOpplysningVerdi:
+      type: object
+      required: [ datatype, verdi ]
+      properties:
+        datatype:
+          type: string
+          enum: [ barn ]
+        verdi:
+          $ref: '#/components/schemas/Barneliste'
+        søknadBarnId:
+          type: string
+          format: uuid
+
+    UlidOpplysningVerdi:
+      type: object
+      required: [ datatype, verdi ]
+      properties:
+        datatype:
+          type: string
+          enum: [ ulid ]
+        verdi:
+          $ref: '#/components/schemas/UlidVerdi'
+
+    PeriodeOpplysningVerdi:
+      type: object
+      required: [ datatype, fom, tom ]
+      properties:
+        datatype:
+          type: string
+          enum: [ periode ]
+        fom:
+          type: string
+          format: date
+        tom:
+          type: string
+          format: date
+
+    MigreringHendelseResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        hendelse:
+          type: string
+        meldingId:
+          type: string
+          format: uuid
+        tidspunkt:
+          type: string
+          format: date-time
+        opprinnelse:
+          type: string
+      required:
+        - id
+        - hendelse
+        - meldingId
+        - tidspunkt
+        - opprinnelse
+      discriminator:
+        propertyName: hendelse
+        mapping:
+          migrering_startet: '#/components/schemas/MigreringStartetHendelseResponse'
+          migrering_manglende_opplysninger: '#/components/schemas/MigreringManglendeOpplysningerHendelseResponse'
+          migrering_opplysninger: '#/components/schemas/MigreringOpplysningerHendelseResponse'
+          migrering_avbrutt: '#/components/schemas/MigreringAvbruttHendelseResponse'
+          migrering_simulering_resultat: '#/components/schemas/MigreringSimuleringResultatHendelseResponse'
+          migrering_simulering_kontroll_resultat: '#/components/schemas/MigreringSimuleringKontrollResultatHendelseResponse'
+          behandling_opprettet: '#/components/schemas/BehandlingOpprettetHendelseResponse'
+          forslag_til_behandlingsresultat: '#/components/schemas/ForslagTilBehandlingsresultatHendelseResponse'
+
+    MigreringStartetHendelseResponse:
+      allOf:
+        - $ref: '#/components/schemas/MigreringHendelseResponse'
+
+    MigreringAvbruttHendelseResponse:
+      allOf:
+        - $ref: '#/components/schemas/MigreringHendelseResponse'
+        - type: object
+          properties:
+            årsak:
+              type: object
+              additionalProperties: true
+    MigreringManglendeOpplysningerHendelseResponse:
+      allOf:
+        - $ref: '#/components/schemas/MigreringHendelseResponse'
+        - type: object
+          properties:
+            manglendeOpplysninger:
+              type: array
+              items:
+                $ref: '#/components/schemas/ManglendeOpplysningResponse'
+            opplysninger:
+              type: array
+              items:
+                $ref: '#/components/schemas/OpplysningResponse'
+
+    MigreringOpplysningerHendelseResponse:
+      allOf:
+        - $ref: '#/components/schemas/MigreringHendelseResponse'
+        - type: object
+          properties:
+            opplysninger:
+              type: array
+              items:
+                $ref: '#/components/schemas/OpplysningResponse'
+
+    MigreringSimuleringResultatHendelseResponse:
+      allOf:
+        - $ref: '#/components/schemas/MigreringHendelseResponse'
+        - type: object
+          properties:
+            simulerteOpplysninger:
+              type: array
+              items:
+                $ref: '#/components/schemas/TypetOpplysningResponse'
+
+    MigreringSimuleringKontrollResultatHendelseResponse:
+      allOf:
+        - $ref: '#/components/schemas/MigreringHendelseResponse'
+        - type: object
+          properties:
+            ok:
+              type: array
+              items:
+                $ref: '#/components/schemas/OpplysningKontrollResultatResponse'
+            feilet:
+              type: array
+              items:
+                $ref: '#/components/schemas/OpplysningKontrollResultatResponse'
+    BehandlingOpprettetHendelseResponse:
+      allOf:
+        - $ref: '#/components/schemas/MigreringHendelseResponse'
+        - type: object
+          properties:
+            behandlingId:
+              type: string
+              format: uuid
+    ForslagTilBehandlingsresultatHendelseResponse:
+      allOf:
+        - $ref: '#/components/schemas/MigreringHendelseResponse'
+        - type: object
+          properties:
+            opplysninger:
+              type: array
+              items:
+                $ref: '#/components/schemas/TypetOpplysningResponse'
+
+    TypetOpplysningResponse:
+      type: object
+      properties:
+        navn:
+          type: string
+        verdi:
+          $ref: '#/components/schemas/TypetOpplysningVerdi'
+        uuid:
+          type: string
+          format: uuid
+
+    ManglendeOpplysningResponse:
+      type: object
+      required: [ navn, uuid, datatype ]
+      properties:
+        navn:
+          type: string
+        uuid:
+          type: string
+          format: uuid
+        datatype:
+          $ref: '#/components/schemas/OpplysningDatatype'
+    OpplysningResponse:
+      type: object
+      required: [ navn, uuid, datatype ]
+      properties:
+        navn:
+          type: string
+        datatype:
+          $ref: '#/components/schemas/OpplysningDatatype'
+        verdi:
+          $ref: '#/components/schemas/ArenaOpplysningVerdi'
+        uuid:
+          type: string
+          format: uuid
+
+    OpplysningKontrollResultatResponse:
+      type: object
+      required: [ uuid, navn, ok, datatype ]
+      properties:
+        uuid:
+          type: string
+          format: uuid
+        navn:
+          type: string
+        ok:
+          type: boolean
+        datatype:
+          $ref: '#/components/schemas/OpplysningDatatype'
+        dpSakVerdi:
+          $ref: '#/components/schemas/TypetOpplysningVerdi'
+        arenaVerdi:
+          $ref: '#/components/schemas/TypetOpplysningVerdi'
+
     StartMigreringRequest:
       type: object
       properties:
+        migreringsTidspunkt:
+          type: string
+          format: date
+          description: Dato for når migreringen skal kjøres.
         simulering:
           type: boolean
           description: Om migreringen skal kjøres i simuleringsmodus.
           default: false
       required:
         - simulering
+        - migreringsTidspunkt
 
     StartMigreringResponse:
       type: object
@@ -73,7 +763,12 @@ components:
           pattern: "^[0-9]{11}$"
         migreringsTidspunkt:
           type: string
+          format: date
+        opprettetTidspunkt:
+          type: string
           format: date-time
+        status:
+          type: string
       required:
         - sakId
         - migreringId

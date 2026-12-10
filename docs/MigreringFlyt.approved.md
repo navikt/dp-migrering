@@ -4,18 +4,21 @@ Meldingsflyten kjøres med TestRapid og den faktiske MigreringMediator.
 Den andre tjenesten simuleres, og repository-et mockes.
 Dokumentet viser hele JSON-meldingen i hvert steg, inkludert transportmetadata.
 Variable tekstverdier i transportmetadata er erstattet med `<metadata>`.
+Den genererte migrerings-ID-en er erstattet med `<migreringId>`.
 
 ## 1. Migreringen starter uten opplysninger
 
-Den første migrering_startet-meldingen har en tom opplysningsliste. Mottaket svarer ikke.
+Den første migrering_startet-meldingen sendes uten opplysningsliste. Mottaket svarer ikke.
 
 ```json
 {
   "@event_name" : "migrering_startet",
   "@id" : "<metadata>",
   "@opprettet" : "<metadata>",
+  "ident" : "testident",
   "initiertAv" : "testbruker",
-  "migreringId" : "0194881f-9428-74d5-b160-f63a4c61a24e",
+  "migreringId" : "<migreringId>",
+  "migreringTidspunkt" : "2026-11-06",
   "opplysninger" : [ ],
   "sakId" : 12345,
   "simulering" : true,
@@ -31,18 +34,24 @@ Den første migrering_startet-meldingen har en tom opplysningsliste. Mottaket sv
 
 ## 2. Den andre tjenesten etterspør dagsats
 
-Svaret har manglendeOpplysninger, men ingen opplysningsliste.
+Tjenesten setter manglendeOpplysninger på startmeldingen, som fortsatt mangler opplysningsliste.
 
 ```json
 {
   "@event_name" : "migrering_startet",
   "@id" : "<metadata>",
   "@opprettet" : "<metadata>",
+  "ident" : "testident",
   "initiertAv" : "testbruker",
   "manglendeOpplysninger" : [
-    "0194881f-9428-74d5-b160-f63a4c61a24f"
+    {
+      "navn" : "Dagsats",
+      "uuid" : "0194881f-9428-74d5-b160-f63a4c61a24f"
+    }
   ],
-  "migreringId" : "0194881f-9428-74d5-b160-f63a4c61a24e",
+  "migreringId" : "<migreringId>",
+  "migreringTidspunkt" : "2026-11-06",
+  "opplysninger" : [ ],
   "sakId" : 12345,
   "simulering" : true,
   "system_participating_services" : [
@@ -62,11 +71,17 @@ Mottaket henter dagsats fra repository-et, publiserer den og markerer den som mi
 ```json
 {
   "@event_name" : "migrering_startet",
+  "@forårsaket_av" : {
+    "event_name" : "<metadata>",
+    "id" : "<metadata>",
+    "opprettet" : "<metadata>"
+  },
   "@id" : "<metadata>",
   "@opprettet" : "<metadata>",
+  "ident" : "testident",
   "initiertAv" : "testbruker",
-  "manglendeOpplysninger" : null,
-  "migreringId" : "0194881f-9428-74d5-b160-f63a4c61a24e",
+  "migreringId" : "<migreringId>",
+  "migreringTidspunkt" : "2026-11-06",
   "opplysninger" : [
     {
       "gyldigFraOgMed" : "2026-11-06",
@@ -85,9 +100,17 @@ Mottaket henter dagsats fra repository-et, publiserer den og markerer den som mi
     {
       "id" : "<metadata>",
       "time" : "<metadata>"
+    },
+    {
+      "id" : "<metadata>",
+      "time" : "<metadata>"
+    },
+    {
+      "id" : "<metadata>",
+      "time" : "<metadata>"
     }
   ],
-  "system_read_count" : 1
+  "system_read_count" : 2
 }
 ```
 
@@ -98,13 +121,23 @@ Svaret inneholder dagsatsen tjenesten allerede har mottatt, og etterspør samord
 ```json
 {
   "@event_name" : "migrering_startet",
+  "@forårsaket_av" : {
+    "event_name" : "<metadata>",
+    "id" : "<metadata>",
+    "opprettet" : "<metadata>"
+  },
   "@id" : "<metadata>",
   "@opprettet" : "<metadata>",
+  "ident" : "testident",
   "initiertAv" : "testbruker",
   "manglendeOpplysninger" : [
-    "0194881f-9428-74d5-b160-f63a4c61a23c"
+    {
+      "navn" : "Samordnet",
+      "uuid" : "0194881f-9428-74d5-b160-f63a4c61a23c"
+    }
   ],
-  "migreringId" : "0194881f-9428-74d5-b160-f63a4c61a24e",
+  "migreringId" : "<migreringId>",
+  "migreringTidspunkt" : "2026-11-06",
   "opplysninger" : [
     {
       "gyldigFraOgMed" : "2026-11-06",
@@ -119,9 +152,21 @@ Svaret inneholder dagsatsen tjenesten allerede har mottatt, og etterspør samord
     {
       "id" : "<metadata>",
       "time" : "<metadata>"
+    },
+    {
+      "id" : "<metadata>",
+      "time" : "<metadata>"
+    },
+    {
+      "id" : "<metadata>",
+      "time" : "<metadata>"
+    },
+    {
+      "id" : "<metadata>",
+      "time" : "<metadata>"
     }
   ],
-  "system_read_count" : 0
+  "system_read_count" : 2
 }
 ```
 
@@ -132,11 +177,17 @@ Repository-et returnerer både tidligere migrert dagsats og etterspurt samordnin
 ```json
 {
   "@event_name" : "migrering_startet",
+  "@forårsaket_av" : {
+    "event_name" : "<metadata>",
+    "id" : "<metadata>",
+    "opprettet" : "<metadata>"
+  },
   "@id" : "<metadata>",
   "@opprettet" : "<metadata>",
+  "ident" : "testident",
   "initiertAv" : "testbruker",
-  "manglendeOpplysninger" : null,
-  "migreringId" : "0194881f-9428-74d5-b160-f63a4c61a24e",
+  "migreringId" : "<migreringId>",
+  "migreringTidspunkt" : "2026-11-06",
   "opplysninger" : [
     {
       "gyldigFraOgMed" : "2026-11-06",
@@ -161,9 +212,29 @@ Repository-et returnerer både tidligere migrert dagsats og etterspurt samordnin
     {
       "id" : "<metadata>",
       "time" : "<metadata>"
+    },
+    {
+      "id" : "<metadata>",
+      "time" : "<metadata>"
+    },
+    {
+      "id" : "<metadata>",
+      "time" : "<metadata>"
+    },
+    {
+      "id" : "<metadata>",
+      "time" : "<metadata>"
+    },
+    {
+      "id" : "<metadata>",
+      "time" : "<metadata>"
+    },
+    {
+      "id" : "<metadata>",
+      "time" : "<metadata>"
     }
   ],
-  "system_read_count" : 1
+  "system_read_count" : 4
 }
 ```
 

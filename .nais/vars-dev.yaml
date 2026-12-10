@@ -23,3 +23,8 @@ kafka:
   pool: nav-dev
 
 wonderwalled: true
+
+inntekt:
+  api:
+    host: dp-inntekt-api-q1
+    scope: api://dev-gcp.teamdagpenger.dp-inntekt-api-q1/.default

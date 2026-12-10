@@ -2,17 +2,14 @@ package no.nav.dagpenger.migrering.arena.innsyn
 
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
-import no.nav.dagpenger.migrering.db.H2DataSourceBuilder
+import no.nav.dagpenger.migrering.db.OracleDataSource.oracleDataSource
 
 class ArenaKvoteBrukRepositorySpec :
     StringSpec({
 
-        val h2DataSourceBuilder = H2DataSourceBuilder()
-        h2DataSourceBuilder.runMigration()
-
         val kvoteBrukRepository =
             ArenaKvoteBrukRepository(
-                dataSource = h2DataSourceBuilder.dataSource,
+                dataSource = oracleDataSource(),
             )
 
         "kan hente kvotebruk hendelse for person" {
@@ -20,6 +17,6 @@ class ArenaKvoteBrukRepositorySpec :
             val kvoteBrukHendelserForPerson =
                 kvoteBrukRepository.hentKvoteBrukHendelserForPerson(PersonId(id = 2321609))
 
-            kvoteBrukHendelserForPerson.size shouldBe 40
+            kvoteBrukHendelserForPerson.size shouldBe 41
         }
     })

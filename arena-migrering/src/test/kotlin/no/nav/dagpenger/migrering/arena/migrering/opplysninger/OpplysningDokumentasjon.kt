@@ -18,7 +18,7 @@ class OpplysningDokumentasjon : StringSpec() {
             val markdown =
                 StringBuilder(
                     """
-            ># Dokumentasjon av opplysninger
+            ># Dokumentasjon av opplysningsprodusenter
             >
             >""".trimMargin(">"),
                 )
@@ -26,21 +26,21 @@ class OpplysningDokumentasjon : StringSpec() {
             markdown.appendLine(
                 """
                 >#### Opplysninger
-                >|UUID|Navn|Datatype|Arena kilde|Rolle|Aktiv|
-                >|---|---|---|---|---|---|
+                >|UUID|Navn|Status|Rolle|Aktiv|
+                >|---|---|---|---|---|
                 """.trimMargin(">"),
             )
 
             Opplysninger.produsenter.forEach { produsent ->
                 val id = produsent.opplysningsId
                 val navn = produsent.opplysningsNavn
-                val opplysningsType = produsent.opplysningsType.simpleName
                 val rolle = produsent.rolle.name
                 val aktiv = produsent.aktiv
+                val status = produsent.status.name
 
                 markdown.appendLine(
                     """
-                        >|$id|$navn|$opplysningsType|-|$rolle|$aktiv|
+                        >|$id|$navn|$status|$rolle|$aktiv|
                         """.trimMargin(">").trimIndent(),
                 )
             }

@@ -1,4 +1,4 @@
-#ingresses:
+ingresses: []
 #  - https://dp-migrering.intern.nav.no
 
 azure:
@@ -21,3 +21,8 @@ kafka:
   pool: nav-prod
 
 wonderwalled: true
+
+inntekt:
+  api:
+    host: dp-inntekt-api
+    scope: api://prod-gcp.teamdagpenger.dp-inntekt-api/.default

@@ -1,27 +1,22 @@
 package no.nav.dagpenger.migrering.arena.migrering.opplysninger
 
-import io.github.oshai.kotlinlogging.KotlinLogging
 import no.nav.dagpenger.migrering.arena.migrering.MigreringsKontekst
 import java.util.UUID
 
-class SkalReellArbeidssokerVurderes : OpplysningProdusent<Boolean> {
-    override val rolle = OpplysningProdusent.Rolle.Fakta
-    override val aktiv: Boolean = false
-    override val opplysningsType: Class<Boolean> = Boolean::class.java
-
-    companion object {
-        val logger = KotlinLogging.logger {}
-    }
+// Denne skal sendes som true fra Arena
+class SkalReellArbeidssokerVurderes : BoolskOpplysningProdusent {
+    override val rolle = OpplysningProdusent.Rolle.Resultat
+    override val aktiv: Boolean = true
+    override val status: OpplysningProdusent.Status = OpplysningProdusent.Status.Verifisert
 
     override val opplysningsId: UUID = UUID.fromString("0194ff86-a035-7eb0-9c60-21899f7cc0c1")
     override val opplysningsNavn: String = "Skal reell arbeidssøker vurderes"
 
-// Forventer at den skal være true ? Feil ordlyd
     override suspend fun produser(kontekst: MigreringsKontekst): Opplysning<Boolean> =
         Opplysning(
             navn = opplysningsNavn,
-            verdi = null,
-            gyldigFraOgMed = null,
+            verdi = true,
+            gyldigFraOgMed = kontekst.opprettetTidspunkt.toLocalDate(),
             uuid = opplysningsId,
         )
 }
