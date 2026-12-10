@@ -307,11 +307,16 @@ class ArenaMigreringOracleRepository(
                 FROM   kvotebruk kb 
                 JOIN   pers p ON p.person_id = kb.person_id
                 WHERE  kb.posteringtypekode IN ('INIT','NULLE') 
-                AND    kb.dato_hendelse >= ( SELECT MAX(kb2.dato_hendelse) 
+                AND    kb.kvotebruk_id = ( SELECT MAX(kb2.kvotebruk_id) 
                                            FROM   kvotebruk kb2
                                            WHERE  kb2.person_id = kb.person_id
                                            AND    kb2.posteringtypekode IN ('INIT','NULLE')
-                                           AND    kb2.kvotetypekode = kb.kvotetypekode)
+                                           AND    kb2.kvotetypekode = kb.kvotetypekode
+                                           AND    kb2.dato_hendelse >= ( SELECT MAX(kb3.dato_hendelse) 
+                                                                         FROM   kvotebruk kb3
+                                                                         WHERE  kb3.person_id = kb.person_id
+                                                                         AND    kb3.posteringtypekode IN ('INIT','NULLE')
+                                                                         AND    kb3.kvotetypekode = kb.kvotetypekode))
                 """.trimIndent(),
                 mapOf("sakId" to sakId),
             ) { row ->
