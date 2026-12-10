@@ -83,17 +83,17 @@ class InntektsopplysningerSpec :
                 val repository = repositoryFor(produsent, produsent.produser(kontekst(inntekt)))
 
                 produsent
-                    .kontrollerResultat(TekstVerdiDTO(inntekt.inntektsId), migreringId, repository)
+                    .kontrollerResultat(TekstVerdiDTO(inntekt.inntektsId, DataTypeDTO.INNTEKT), migreringId, repository)
                     .ok shouldBe true
                 produsent
-                    .kontrollerResultat(TekstVerdiDTO("annen-inntekts-ID"), migreringId, repository)
+                    .kontrollerResultat(TekstVerdiDTO("annen-inntekts-ID", DataTypeDTO.INNTEKT), migreringId, repository)
                     .ok shouldBe false
 
                 every {
                     repository.hentOpplysning(migreringId, produsent.opplysningsId, produsent.verdiType)
                 } returns null
                 produsent
-                    .kontrollerResultat(TekstVerdiDTO(inntekt.inntektsId), migreringId, repository)
+                    .kontrollerResultat(TekstVerdiDTO(inntekt.inntektsId, DataTypeDTO.INNTEKT), migreringId, repository)
                     .ok shouldBe false
             }
 
@@ -104,7 +104,7 @@ class InntektsopplysningerSpec :
 
                 produsent.kontroller(endretInntekt, migreringId, repository).ok shouldBe false
                 produsent
-                    .kontrollerResultat(TekstVerdiDTO(endretInntekt.inntektsId), migreringId, repository)
+                    .kontrollerResultat(TekstVerdiDTO(endretInntekt.inntektsId, DataTypeDTO.INNTEKT), migreringId, repository)
                     .ok shouldBe true
             }
 
@@ -122,7 +122,7 @@ class InntektsopplysningerSpec :
                 val repository = repositoryFor(produsent, lagretOpplysning)
 
                 produsent
-                    .kontrollerResultat(TekstVerdiDTO(inntekt.inntektsId), migreringId, repository)
+                    .kontrollerResultat(TekstVerdiDTO(inntekt.inntektsId, DataTypeDTO.INNTEKT), migreringId, repository)
                     .ok shouldBe true
             }
 
@@ -130,7 +130,7 @@ class InntektsopplysningerSpec :
                 val repository = repositoryFor(produsent, produsent.produser(kontekst(null)))
 
                 produsent
-                    .kontrollerResultat(TekstVerdiDTO(inntekt.inntektsId), migreringId, repository)
+                    .kontrollerResultat(TekstVerdiDTO(inntekt.inntektsId, DataTypeDTO.INNTEKT), migreringId, repository)
                     .ok shouldBe false
             }
 
@@ -145,7 +145,7 @@ class InntektsopplysningerSpec :
                 val repository = repositoryFor(produsent, feilOpplysning)
 
                 produsent
-                    .kontrollerResultat(TekstVerdiDTO(inntekt.inntektsId), migreringId, repository)
+                    .kontrollerResultat(TekstVerdiDTO(inntekt.inntektsId, DataTypeDTO.INNTEKT), migreringId, repository)
                     .ok shouldBe false
             }
         }
