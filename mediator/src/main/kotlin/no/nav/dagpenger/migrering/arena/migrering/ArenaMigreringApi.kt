@@ -17,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import no.dagpenger.stpeter.plugin.StPeterPlugin
 import no.dagpenger.stpeter.plugin.objectMapper
+import no.nav.dagpenger.arena.migrering.api.models.OpplysningProdusentResponse
 import no.nav.dagpenger.arena.migrering.api.models.StartMigreringRequest
 import no.nav.dagpenger.arena.migrering.api.models.StartMigreringResponse
 import no.nav.dagpenger.migrering.api.FeatureNotEnabledException
@@ -27,6 +28,7 @@ import no.nav.dagpenger.migrering.api.sse.opprettSseStream
 import no.nav.dagpenger.migrering.api.sse.sseCursorEller
 import no.nav.dagpenger.migrering.api.token
 import no.nav.dagpenger.migrering.arena.innsyn.hentEllerAvvisVedIkkeFunnet
+import no.nav.dagpenger.migrering.arena.migrering.opplysninger.Opplysninger.produsenter
 import no.nav.dagpenger.migrering.konfigurasjon.Feature
 import no.nav.dagpenger.migrering.konfigurasjon.unleash
 import java.util.UUID
@@ -248,6 +250,23 @@ internal fun Application.arenaMigreringApi(
                             },
                         )
                     }
+                }
+
+                get("opplysning-produsent") {
+                    call.respond(
+                        HttpStatusCode.OK,
+                        produsenter.map {
+                            OpplysningProdusentResponse(
+                                uuid = it.opplysningsId,
+                                navn = it.opplysningsNavn,
+                                verdiType = it.verdiType.simpleName ?: "Ukjent",
+                                datatype = it.datatype.navn,
+                                aktiv = it.aktiv,
+                                rolle = it.rolle.name,
+                                status = it.status.name,
+                            )
+                        },
+                    )
                 }
             }
         }
