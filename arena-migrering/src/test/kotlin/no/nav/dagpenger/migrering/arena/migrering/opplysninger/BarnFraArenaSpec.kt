@@ -105,7 +105,7 @@ class BarnFraArenaSpec :
 
         "avviser feil DTO-type eller datatype for barn" {
             shouldThrow<IllegalArgumentException> {
-                produsent.verdiFraResultat(TekstVerdiDTO("ikke en barneliste"))
+                produsent.verdiFraResultat(TekstVerdiDTO("ikke en barneliste", datatype = DataTypeDTO.BARN))
             }
             shouldThrow<IllegalArgumentException> {
                 produsent.verdiFraResultat(BarnelisteDTO(verdi = emptyList(), datatype = DataTypeDTO.TEKST))
