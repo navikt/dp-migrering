@@ -1,16 +1,15 @@
 package no.nav.dagpenger.migrering.arena.migrering.opplysninger
 
-import com.spun.util.persistence.Loader
 import io.kotest.core.spec.style.StringSpec
 import org.approvaltests.Approvals
 import org.approvaltests.core.Options
-import org.approvaltests.namer.NamerWrapper
+import org.approvaltests.namer.ApprovalNamer
+import java.io.File
 import java.nio.file.Paths
 
 class OpplysningDokumentasjon : StringSpec() {
     private companion object {
         val path = "${Paths.get("").toAbsolutePath().toString().substringBeforeLast("/")}/docs/"
-        val options: Options? = Options().forFile().withExtension(".md")
     }
 
     init {
@@ -56,7 +55,19 @@ class OpplysningDokumentasjon : StringSpec() {
         filnavn: String,
         innhold: String,
     ) {
-        Approvals.namerCreater = Loader { NamerWrapper({ filnavn }, { path }) }
-        Approvals.verify(innhold, options)
+        val namer =
+            object : ApprovalNamer {
+                override fun getApprovedFile(extensionWithDot: String) = File(path, "$filnavn.approved$extensionWithDot")
+
+                override fun getReceivedFile(extensionWithDot: String) = File(path, "$filnavn.received$extensionWithDot")
+            }
+        Approvals.verify(
+            innhold,
+            Options()
+                .forFile()
+                .withExtension(".md")
+                .forFile()
+                .withNamer(namer),
+        )
     }
 }
