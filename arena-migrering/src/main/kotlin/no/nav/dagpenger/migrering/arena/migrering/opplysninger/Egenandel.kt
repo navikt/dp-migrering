@@ -13,6 +13,7 @@ class Egenandel : PengeOpplysningProdusent {
 
     override suspend fun produser(kontekst: MigreringsKontekst): Opplysning<BigDecimal> {
         val opplysning = kontekst.sakTilMigrering.vedtakfakta.firstOrNull { it.kode == "EGENANDDP" }
+        val endretOppl = kontekst.sakTilMigrering.vedtakfakta.firstOrNull { it.kode == "ENDREEGENA" }
 
         if (opplysning == null) {
             vedManglendeOpplysning()
@@ -20,7 +21,7 @@ class Egenandel : PengeOpplysningProdusent {
 
         return Opplysning(
             navn = opplysningsNavn,
-            verdi = opplysning?.verdi?.toBigDecimal(),
+            verdi = opplysning?.verdi?.toBigDecimal()?.add(endretOppl?.verdi?.toBigDecimal() ?: BigDecimal.ZERO),
             gyldigFraOgMed = opplysning?.gyldigFra,
             uuid = opplysningsId,
         )

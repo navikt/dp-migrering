@@ -25,6 +25,7 @@ interface OpplysningProdusent<T : Any> {
     val opplysningsId: UUID
     val opplysningsNavn: String
     val verdiType: KClass<T>
+    val datatype: Datatype
     val aktiv: Boolean
     val rolle: Rolle
 
@@ -57,6 +58,7 @@ interface OpplysningProdusent<T : Any> {
             ok = sammeVerdi && arenaOpplysning?.uuid == opplysningsId,
             dpSakVerdi = verdi,
             arenaVerdi = arenaOpplysning?.verdi,
+            datatype = datatype,
         )
     }
 

@@ -25,6 +25,7 @@ import java.util.UUID
 
 interface HeltallsOpplysningProdusent : OpplysningProdusent<Int> {
     override val verdiType get() = Int::class
+    override val datatype get() = Datatype.Heltall
 
     override fun verdiFraResultat(verdi: OpplysningsverdiDTO): Int {
         require(verdi is HeltallVerdiDTO && verdi.datatype == DataTypeDTO.HELTALL) {
@@ -36,6 +37,7 @@ interface HeltallsOpplysningProdusent : OpplysningProdusent<Int> {
 
 interface BoolskOpplysningProdusent : OpplysningProdusent<Boolean> {
     override val verdiType get() = Boolean::class
+    override val datatype get() = Datatype.Boolsk
 
     override fun verdiFraResultat(verdi: OpplysningsverdiDTO): Boolean {
         require(verdi is BoolskVerdiDTO && verdi.datatype == DataTypeDTO.BOOLSK) {
@@ -47,6 +49,7 @@ interface BoolskOpplysningProdusent : OpplysningProdusent<Boolean> {
 
 interface DatoOpplysningProdusent : OpplysningProdusent<LocalDate> {
     override val verdiType get() = LocalDate::class
+    override val datatype get() = Datatype.Dato
 
     override fun verdiFraResultat(verdi: OpplysningsverdiDTO): LocalDate {
         require(verdi is DatoVerdiDTO && verdi.datatype == DataTypeDTO.DATO) {
@@ -58,6 +61,7 @@ interface DatoOpplysningProdusent : OpplysningProdusent<LocalDate> {
 
 interface DesimaltallsOpplysningProdusent : OpplysningProdusent<Double> {
     override val verdiType get() = Double::class
+    override val datatype get() = Datatype.Desimaltall
 
     override fun verdiFraResultat(verdi: OpplysningsverdiDTO): Double {
         require(verdi is DesimaltallVerdiDTO && verdi.datatype == DataTypeDTO.DESIMALTALL) {
@@ -69,6 +73,7 @@ interface DesimaltallsOpplysningProdusent : OpplysningProdusent<Double> {
 
 interface PengeOpplysningProdusent : OpplysningProdusent<BigDecimal> {
     override val verdiType get() = BigDecimal::class
+    override val datatype get() = Datatype.Penger
 
     override fun verdiFraResultat(verdi: OpplysningsverdiDTO): BigDecimal {
         require(verdi is PengeVerdiDTO && verdi.datatype == DataTypeDTO.PENGER) {
@@ -80,6 +85,7 @@ interface PengeOpplysningProdusent : OpplysningProdusent<BigDecimal> {
 
 interface TekstOpplysningProdusent : OpplysningProdusent<String> {
     override val verdiType get() = String::class
+    override val datatype get() = Datatype.Tekst
 
     override fun verdiFraResultat(verdi: OpplysningsverdiDTO): String {
         require(verdi is TekstVerdiDTO && verdi.datatype == DataTypeDTO.TEKST) {
@@ -91,6 +97,7 @@ interface TekstOpplysningProdusent : OpplysningProdusent<String> {
 
 interface InntektsOpplysningProdusent : OpplysningProdusent<InntektV1> {
     override val verdiType get() = InntektV1::class
+    override val datatype get() = Datatype.Inntekt
 
     override fun sammenlignVerdier(
         arenaVerdi: Any?,
@@ -124,12 +131,14 @@ interface InntektsOpplysningProdusent : OpplysningProdusent<InntektV1> {
             ok = arenaOpplysning?.uuid == opplysningsId && arenaInntektsId == verdi.verdi,
             dpSakVerdi = verdi.verdi,
             arenaVerdi = arenaInntektsId,
+            datatype = Datatype.Tekst,
         )
     }
 }
 
 interface UlidOpplysningProdusent : OpplysningProdusent<String> {
     override val verdiType get() = String::class
+    override val datatype get() = Datatype.Ulid
 
     override fun verdiFraResultat(verdi: OpplysningsverdiDTO): String {
         require(verdi is UlidVerdiDTO && verdi.datatype == DataTypeDTO.ULID) {
@@ -141,6 +150,7 @@ interface UlidOpplysningProdusent : OpplysningProdusent<String> {
 
 interface BarnOpplysningProdusent : OpplysningProdusent<BarnListe> {
     override val verdiType get() = BarnListe::class
+    override val datatype get() = Datatype.Barn
 
     override fun verdiFraResultat(verdi: OpplysningsverdiDTO): BarnListe {
         require(verdi is BarnelisteDTO && verdi.datatype == DataTypeDTO.BARN) {

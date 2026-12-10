@@ -14,7 +14,7 @@ class AntallDagerSomGjenstarDP : HeltallsOpplysningProdusent {
 
     override suspend fun produser(kontekst: MigreringsKontekst): Opplysning<Int> {
         val opplysning =
-            kontekst.sakTilMigrering.gjenstaendeTeller.firstOrNull { it.kode == "GJENNTELLER" && it.kodetype == "DPTEL" }
+            kontekst.sakTilMigrering.gjenstaendeTeller.firstOrNull { it.kode == "GJENTELLER" && it.kodetype == "DPTEL" }
 
         if (opplysning == null) {
             vedManglendeOpplysning()

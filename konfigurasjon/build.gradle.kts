@@ -8,6 +8,18 @@ dependencies {
     api(libs.bundles.jackson)
     implementation("tools.jackson.module:jackson-module-blackbird:${libs.versions.jackson.get()}")
     implementation(libs.kotlin.logging)
+    implementation("org.slf4j:slf4j-api:2.0.20")
+    implementation("ch.qos.logback:logback-classic:1.6.8")
+    implementation("net.logstash.logback:logstash-logback-encoder:9.0")
 
     api("io.getunleash:unleash-client-java:12.3.3")
+
+    testImplementation(libs.bundles.kotest.assertions)
+    testImplementation("io.kotest:kotest-runner-junit5:${libs.versions.kotest.get()}")
+    testImplementation("io.kotest:kotest-assertions-core-jvm:${libs.versions.kotest.get()}")
+//    testImplementation("io.kotest:kotest-assertions-json:${libs.versions.kotest.get()}")
+//    testImplementation(libs.rapids.and.rivers.test)
+//    testImplementation(libs.mockk)
+//    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
+//    testImplementation("com.approvaltests:approvaltests:31.1.0")
 }

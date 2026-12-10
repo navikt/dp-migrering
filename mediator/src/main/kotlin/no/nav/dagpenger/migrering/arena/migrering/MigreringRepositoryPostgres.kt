@@ -354,7 +354,7 @@ class MigreringRepositoryPostgres(
                         FROM migrering_hendelse h
                         JOIN migrering m ON m.migrering_id = h.migrering_id
                         WHERE h.migrering_id = :migrering_id AND h.id > :last_event_id
-                        ORDER BY h.id ASC
+                        ORDER BY h.id, h.tidspunkt
                         LIMIT :limit
                         """.trimIndent(),
                     paramMap = mapOf("migrering_id" to migreringId, "last_event_id" to lastEventId, "limit" to limit),

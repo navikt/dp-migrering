@@ -265,6 +265,32 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/HttpProblem"
+  /arena/migrering/opplysning-produsent:
+    get:
+      summary: Henter all opplysningsprodusenter.
+      description: |
+        Henter all opplysningsprodusenter.
+      tags:
+        - Arena migrering
+      security:
+        - azureAd: [ ]
+      responses:
+        "200":
+          description: Opplysning-produsentene ble funnet
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OpplysningProdusentResponse"
+        "401":
+          description: Manglende eller ugyldig autentisering
+        "403":
+          description: Ingen tilgang til personen
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/HttpProblem"
 components:
   schemas:
     PengeVerdi:
@@ -336,16 +362,107 @@ components:
         - forsørgeransvar
         #- begrunnelse
         - kvalifiserer
-        
-    OpplysningVerdiType:
-      anyOf:
-        - $ref: '#/components/schemas/PengeVerdi'
-        - $ref: '#/components/schemas/TekstVerdi'
-        - $ref: '#/components/schemas/DatoVerdi'
-        - $ref: '#/components/schemas/HeltallVerdi'
-        - $ref: '#/components/schemas/UlidVerdi'
-        - $ref: '#/components/schemas/DesimaltallVerdi'
-        - $ref: '#/components/schemas/BoolskVerdi'
+
+    OpplysningDatatype:
+      type: string
+      enum: [ tekst, barn, inntekt, dato, heltall, desimaltall, penger, ulid, boolsk ]
+
+    ArenaOpplysningVerdi:
+      description: |
+        Verdi for en opplysning fra Arena. Skiller seg fra TypetOpplysningVerdi ved at inntekt er et objekt
+        og ikke en tekst.
+      oneOf:
+        - $ref: '#/components/schemas/TekstOpplysningVerdi'
+        - $ref: '#/components/schemas/DatoOpplysningVerdi'
+        - $ref: '#/components/schemas/HeltallOpplysningVerdi'
+        - $ref: '#/components/schemas/DesimaltallOpplysningVerdi'
+        - $ref: '#/components/schemas/PengeOpplysningVerdi'
+        - $ref: '#/components/schemas/BoolskOpplysningVerdi'
+        - $ref: '#/components/schemas/BarnOpplysningVerdi'
+        - $ref: '#/components/schemas/UlidOpplysningVerdi'
+        - $ref: '#/components/schemas/InntektOpplysningVerdi'
+      discriminator:
+        propertyName: datatype
+        mapping:
+          tekst: '#/components/schemas/TekstOpplysningVerdi'
+          dato: '#/components/schemas/DatoOpplysningVerdi'
+          heltall: '#/components/schemas/HeltallOpplysningVerdi'
+          desimaltall: '#/components/schemas/DesimaltallOpplysningVerdi'
+          penger: '#/components/schemas/PengeOpplysningVerdi'
+          boolsk: '#/components/schemas/BoolskOpplysningVerdi'
+          barn: '#/components/schemas/BarnOpplysningVerdi'
+          ulid: '#/components/schemas/UlidOpplysningVerdi'
+          inntekt: '#/components/schemas/InntektOpplysningVerdi'
+
+    InntektOpplysningVerdi:
+      type: object
+      required: [ datatype, verdi ]
+      properties:
+        datatype:
+          type: string
+          enum: [ inntekt ]
+        verdi:
+          $ref: '#/components/schemas/InntektVerdi'
+
+    InntektVerdi:
+      type: object
+      required: [ inntektsId, inntektsListe, sisteAvsluttendeKalenderMåned ]
+      properties:
+        inntektsId:
+          type: string
+        inntektsListe:
+          type: array
+          items:
+            $ref: '#/components/schemas/KlassifisertInntektManedVerdi'
+        manueltRedigert:
+          type: boolean
+        begrunnelseManueltRedigert:
+          type: string
+        sisteAvsluttendeKalenderMåned:
+          type: string
+          description: Måned på formatet ÅÅÅÅ-MM
+          example: "2026-01"
+        hentetTidspunkt:
+          type: string
+          format: date-time
+
+    KlassifisertInntektManedVerdi:
+      type: object
+      required: [ årMåned, klassifiserteInntekter ]
+      properties:
+        årMåned:
+          type: string
+          description: Måned på formatet ÅÅÅÅ-MM
+          example: "2026-01"
+        klassifiserteInntekter:
+          type: array
+          items:
+            $ref: '#/components/schemas/KlassifisertInntektVerdi'
+        harAvvik:
+          type: boolean
+
+    KlassifisertInntektVerdi:
+      type: object
+      required: [ beløp, inntektKlasse ]
+      properties:
+        beløp:
+          $ref: '#/components/schemas/PengeVerdi'
+        inntektKlasse:
+          $ref: '#/components/schemas/InntektKlasseVerdi'
+
+    InntektKlasseVerdi:
+      type: string
+      enum:
+        - ARBEIDSINNTEKT
+        - DAGPENGER
+        - DAGPENGER_FANGST_FISKE
+        - SYKEPENGER_FANGST_FISKE
+        - FANGST_FISKE
+        - SYKEPENGER
+        - TILTAKSLØNN
+        - PLEIEPENGER
+        - OMSORGSPENGER
+        - OPPLÆRINGSPENGER
 
     TypetOpplysningVerdi:
       oneOf:
@@ -374,74 +491,74 @@ components:
 
     TekstOpplysningVerdi:
       type: object
-      required: [datatype, verdi]
+      required: [ datatype, verdi ]
       properties:
         datatype:
           type: string
-          enum: [tekst, inntekt]
+          enum: [ tekst, inntekt ]
         verdi:
           $ref: '#/components/schemas/TekstVerdi'
 
     DatoOpplysningVerdi:
       type: object
-      required: [datatype, verdi]
+      required: [ datatype, verdi ]
       properties:
         datatype:
           type: string
-          enum: [dato]
+          enum: [ dato ]
         verdi:
           $ref: '#/components/schemas/DatoVerdi'
 
     HeltallOpplysningVerdi:
       type: object
-      required: [datatype, verdi]
+      required: [ datatype, verdi ]
       properties:
         datatype:
           type: string
-          enum: [heltall]
+          enum: [ heltall ]
         verdi:
           $ref: '#/components/schemas/HeltallVerdi'
 
     DesimaltallOpplysningVerdi:
       type: object
-      required: [datatype, verdi]
+      required: [ datatype, verdi ]
       properties:
         datatype:
           type: string
-          enum: [desimaltall]
+          enum: [ desimaltall ]
         verdi:
           $ref: '#/components/schemas/DesimaltallVerdi'
         enhet:
           type: string
-          enum: [timer, prosent, G, dager, uker, måneder, år]
+          enum: [ timer, prosent, G, dager, uker, måneder, år ]
 
     PengeOpplysningVerdi:
       type: object
-      required: [datatype, verdi]
+      required: [ datatype, verdi ]
       properties:
         datatype:
           type: string
-          enum: [penger]
+          enum: [ penger ]
         verdi:
           $ref: '#/components/schemas/PengeVerdi'
 
     BoolskOpplysningVerdi:
       type: object
-      required: [datatype, verdi]
+      required: [ datatype, verdi ]
       properties:
         datatype:
           type: string
-          enum: [boolsk]
+          enum: [ boolsk ]
         verdi:
           $ref: '#/components/schemas/BoolskVerdi'
 
     BarnOpplysningVerdi:
       type: object
-      required: [datatype, verdi]
+      required: [ datatype, verdi ]
       properties:
         datatype:
           type: string
-          enum: [barn]
+          enum: [ barn ]
         verdi:
           $ref: '#/components/schemas/Barneliste'
         søknadBarnId:
@@ -450,21 +567,21 @@ components:
 
     UlidOpplysningVerdi:
       type: object
-      required: [datatype, verdi]
+      required: [ datatype, verdi ]
       properties:
         datatype:
           type: string
-          enum: [ulid]
+          enum: [ ulid ]
         verdi:
           $ref: '#/components/schemas/UlidVerdi'
 
     PeriodeOpplysningVerdi:
       type: object
-      required: [datatype, fom, tom]
+      required: [ datatype, fom, tom ]
       properties:
         datatype:
           type: string
-          enum: [periode]
+          enum: [ periode ]
         fom:
           type: string
           format: date
@@ -596,25 +713,32 @@ components:
 
     ManglendeOpplysningResponse:
       type: object
+      required: [ navn, uuid, datatype ]
       properties:
         navn:
           type: string
         uuid:
           type: string
           format: uuid
+        datatype:
+          $ref: '#/components/schemas/OpplysningDatatype'
     OpplysningResponse:
       type: object
+      required: [ navn, uuid, datatype ]
       properties:
         navn:
           type: string
+        datatype:
+          $ref: '#/components/schemas/OpplysningDatatype'
         verdi:
-          $ref: '#/components/schemas/OpplysningVerdiType'
+          $ref: '#/components/schemas/ArenaOpplysningVerdi'
         uuid:
           type: string
           format: uuid
 
     OpplysningKontrollResultatResponse:
       type: object
+      required: [ uuid, navn, ok, datatype ]
       properties:
         uuid:
           type: string
@@ -623,10 +747,12 @@ components:
           type: string
         ok:
           type: boolean
+        datatype:
+          $ref: '#/components/schemas/OpplysningDatatype'
         dpSakVerdi:
-          $ref: '#/components/schemas/OpplysningVerdiType'
+          $ref: '#/components/schemas/TypetOpplysningVerdi'
         arenaVerdi:
-          $ref: '#/components/schemas/OpplysningVerdiType'
+          $ref: '#/components/schemas/TypetOpplysningVerdi'
 
     StartMigreringRequest:
       type: object
@@ -675,6 +801,33 @@ components:
         - initiertAv
         - ident
         - simulering
+
+    OpplysningProdusentResponse:
+      type: object
+      properties:
+        uuid:
+          type: string
+          format: uuid
+        navn:
+          type: string
+        verdiType:
+          type: string
+        datatype:
+          type: string
+        aktiv:
+          type: boolean
+        rolle:
+          type: string
+        status:
+          type: string
+      required:
+        - uuid
+        - navn
+        - verdiType
+        - datatype
+        - aktiv
+        - rolle
+        - status
 
     HttpProblem:
       type: object

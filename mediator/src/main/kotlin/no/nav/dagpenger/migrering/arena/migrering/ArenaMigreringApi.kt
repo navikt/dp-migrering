@@ -2,6 +2,7 @@ package no.nav.dagpenger.migrering.arena.migrering
 
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
+import io.ktor.server.application.ApplicationCallPipeline
 import io.ktor.server.auth.authenticate
 import io.ktor.server.plugins.BadRequestException
 import io.ktor.server.plugins.NotFoundException
@@ -16,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import no.dagpenger.stpeter.plugin.StPeterPlugin
 import no.dagpenger.stpeter.plugin.objectMapper
+import no.nav.dagpenger.arena.migrering.api.models.OpplysningProdusentResponse
 import no.nav.dagpenger.arena.migrering.api.models.StartMigreringRequest
 import no.nav.dagpenger.arena.migrering.api.models.StartMigreringResponse
 import no.nav.dagpenger.migrering.api.FeatureNotEnabledException
@@ -26,6 +28,7 @@ import no.nav.dagpenger.migrering.api.sse.opprettSseStream
 import no.nav.dagpenger.migrering.api.sse.sseCursorEller
 import no.nav.dagpenger.migrering.api.token
 import no.nav.dagpenger.migrering.arena.innsyn.hentEllerAvvisVedIkkeFunnet
+import no.nav.dagpenger.migrering.arena.migrering.opplysninger.Opplysninger.produsenter
 import no.nav.dagpenger.migrering.konfigurasjon.Feature
 import no.nav.dagpenger.migrering.konfigurasjon.unleash
 import java.util.UUID
@@ -36,6 +39,13 @@ internal fun Application.arenaMigreringApi(
 ) {
     routing {
         route("/arena/migrering") {
+            intercept(ApplicationCallPipeline.Call) {
+                if (!unleash.isEnabled(Feature.START_MIGRERING.navn)) {
+                    throw FeatureNotEnabledException(
+                        message = "Feature for å starte migrering er deaktivert",
+                    )
+                }
+            }
             swaggerUI(path = "openapi", swaggerFile = "arena-migrering-api.yaml", {
             })
 
@@ -45,32 +55,26 @@ internal fun Application.arenaMigreringApi(
                 post("/sak/{sakId}") {
                     val sakId = call.parameters["sakId"]?.toInt() ?: throw BadRequestException("SakId mangler")
 
-                    if (unleash.isEnabled(Feature.START_MIGRERING.navn)) {
-                        val startMigreringRequest = call.receive<StartMigreringRequest>()
-                        val migrering =
-                            migreringMediator.startMigrering(
-                                sakId = sakId,
-                                initiertAv = call.oidcToken().navIdent(),
-                                simulering = startMigreringRequest.simulering,
-                                migreringsTidspunkt = startMigreringRequest.migreringsTidspunkt,
-                            )
-                        call.respond(
-                            HttpStatusCode.Created,
-                            StartMigreringResponse(
-                                sakId = sakId,
-                                migreringId = migrering.migreringId,
-                                simulering = migrering.simulering,
-                                initiertAv = migrering.initiertAv,
-                                ident = migrering.ident,
-                                migreringsTidspunkt = migrering.migreringTidspunkt,
-                                opprettetTidspunkt = migrering.opprettet,
-                            ),
+                    val startMigreringRequest = call.receive<StartMigreringRequest>()
+                    val migrering =
+                        migreringMediator.startMigrering(
+                            sakId = sakId,
+                            initiertAv = call.oidcToken().navIdent(),
+                            simulering = startMigreringRequest.simulering,
+                            migreringsTidspunkt = startMigreringRequest.migreringsTidspunkt,
                         )
-                    } else {
-                        throw FeatureNotEnabledException(
-                            message = "Feature for å starte migrering er deaktivert",
-                        )
-                    }
+                    call.respond(
+                        HttpStatusCode.Created,
+                        StartMigreringResponse(
+                            sakId = sakId,
+                            migreringId = migrering.migreringId,
+                            simulering = migrering.simulering,
+                            initiertAv = migrering.initiertAv,
+                            ident = migrering.ident,
+                            migreringsTidspunkt = migrering.migreringTidspunkt,
+                            opprettetTidspunkt = migrering.opprettet,
+                        ),
+                    )
                 }
                 get("/{migreringId}") {
                     val migreringId =
@@ -246,6 +250,23 @@ internal fun Application.arenaMigreringApi(
                             },
                         )
                     }
+                }
+
+                get("opplysning-produsent") {
+                    call.respond(
+                        HttpStatusCode.OK,
+                        produsenter.map {
+                            OpplysningProdusentResponse(
+                                uuid = it.opplysningsId,
+                                navn = it.opplysningsNavn,
+                                verdiType = it.verdiType.simpleName ?: "Ukjent",
+                                datatype = it.datatype.navn,
+                                aktiv = it.aktiv,
+                                rolle = it.rolle.name,
+                                status = it.status.name,
+                            )
+                        },
+                    )
                 }
             }
         }

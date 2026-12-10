@@ -8,4 +8,6 @@ data class OpplysningKontrollResultat(
     val ok: Boolean,
     val dpSakVerdi: Any?,
     val arenaVerdi: Any?,
+    // Resultater lagret før datatype ble innført får typen til produsenten med samme uuid.
+    val datatype: Datatype = requireNotNull(Opplysninger.datatypeFor(uuid)) { "Ukjent opplysning $uuid" },
 )

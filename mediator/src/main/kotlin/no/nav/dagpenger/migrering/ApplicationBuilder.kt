@@ -21,17 +21,9 @@ import no.nav.dagpenger.migrering.api.auth.AuthFactory
 import no.nav.dagpenger.migrering.api.statusPagesConfig
 import no.nav.dagpenger.migrering.arena.migrering.ArenaMigreringOracleRepository
 import no.nav.dagpenger.migrering.arena.migrering.InntektClient
-import no.nav.dagpenger.migrering.arena.migrering.MigreringMediator
 import no.nav.dagpenger.migrering.arena.migrering.MigreringRepositoryPostgres
+import no.nav.dagpenger.migrering.arena.migrering.MigreringRuntime
 import no.nav.dagpenger.migrering.arena.migrering.dpInntektApiTokenProvider
-import no.nav.dagpenger.migrering.arena.migrering.mottak.BehandlingOpprettetMottak
-import no.nav.dagpenger.migrering.arena.migrering.mottak.ForslagTilBehandlingsresultatMottak
-import no.nav.dagpenger.migrering.arena.migrering.mottak.MigreringAvbruttMottak
-import no.nav.dagpenger.migrering.arena.migrering.mottak.MigreringManglendeOpplysningerMottak
-import no.nav.dagpenger.migrering.arena.migrering.mottak.MigreringOpplysningerMottak
-import no.nav.dagpenger.migrering.arena.migrering.mottak.MigreringSimuleringKontrollResultatMottak
-import no.nav.dagpenger.migrering.arena.migrering.mottak.MigreringSimuleringResultatMottak
-import no.nav.dagpenger.migrering.arena.migrering.mottak.MigreringStartetMottak
 import no.nav.dagpenger.migrering.db.OracleDataSourceBuilder
 import no.nav.dagpenger.migrering.db.PostgresDataSourceBuilder
 import no.nav.dagpenger.migrering.konfigurasjon.Configuration
@@ -67,58 +59,32 @@ internal class ApplicationBuilder(
                         SupervisorJob(server.application.coroutineContext[Job]) +
                         Dispatchers.IO,
                 )
-            val migreringMediator =
-                MigreringMediator(
-                    arenaMigreringRepository =
-                        ArenaMigreringOracleRepository(
-                            dataSource,
-                            InntektClient(
-                                tokenProvider = {
-                                    dpInntektApiTokenProvider.clientCredentials(Configuration.dpInntektApiScope).access_token
-                                        ?: throw RuntimeException("Klarte ikke hente token")
-                                },
-                            ),
-                        ),
-                    migreringRepository = MigreringRepositoryPostgres(postgresDataSourceBuilder.dbsession),
+
+            val arenaMigreringRepository =
+                ArenaMigreringOracleRepository(
+                    dataSource,
+                    InntektClient(
+                        tokenProvider = {
+                            dpInntektApiTokenProvider.clientCredentials(Configuration.dpInntektApiScope).access_token
+                                ?: throw RuntimeException("Klarte ikke hente token")
+                        },
+                    ),
+                )
+            val migreringRepository = MigreringRepositoryPostgres(postgresDataSourceBuilder.dbsession)
+            val migreringRuntime =
+                MigreringRuntime(
                     rapid = rapid,
                     migreringsScope = migreringsScope,
+                    arenaMigreringRepository = arenaMigreringRepository,
+                    migreringRepository = migreringRepository,
                 )
+
+            migreringRuntime.registerMottak()
+
             server.application.apiConfig(
                 authFactory = AuthFactory(Configuration.properties),
                 dataSource = dataSource,
-                migreringMediator = migreringMediator,
-            )
-            MigreringStartetMottak(
-                rapidsConnection = rapid,
-                migreringMediator = migreringMediator,
-            )
-            BehandlingOpprettetMottak(
-                rapidsConnection = rapid,
-                migreringMediator = migreringMediator,
-            )
-            ForslagTilBehandlingsresultatMottak(
-                rapidsConnection = rapid,
-                migreringMediator = migreringMediator,
-            )
-            MigreringAvbruttMottak(
-                rapidsConnection = rapid,
-                migreringMediator = migreringMediator,
-            )
-            MigreringManglendeOpplysningerMottak(
-                rapidsConnection = rapid,
-                migreringMediator = migreringMediator,
-            )
-            MigreringSimuleringResultatMottak(
-                rapidsConnection = rapid,
-                migreringMediator = migreringMediator,
-            )
-            MigreringSimuleringKontrollResultatMottak(
-                rapidsConnection = rapid,
-                migreringMediator = migreringMediator,
-            )
-            MigreringOpplysningerMottak(
-                rapidsConnection = rapid,
-                migreringMediator = migreringMediator,
+                migreringMediator = migreringRuntime.migreringMediator,
             )
         }
 

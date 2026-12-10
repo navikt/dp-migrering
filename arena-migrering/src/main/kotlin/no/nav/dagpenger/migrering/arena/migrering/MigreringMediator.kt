@@ -18,6 +18,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import no.nav.dagpenger.arena.migrering.api.models.ArenaOpplysningVerdi
 import no.nav.dagpenger.arena.migrering.api.models.BehandlingOpprettetHendelseResponse
 import no.nav.dagpenger.arena.migrering.api.models.ForslagTilBehandlingsresultatHendelseResponse
 import no.nav.dagpenger.arena.migrering.api.models.ManglendeOpplysningResponse
@@ -28,8 +29,11 @@ import no.nav.dagpenger.arena.migrering.api.models.MigreringOpplysningerHendelse
 import no.nav.dagpenger.arena.migrering.api.models.MigreringSimuleringKontrollResultatHendelseResponse
 import no.nav.dagpenger.arena.migrering.api.models.MigreringSimuleringResultatHendelseResponse
 import no.nav.dagpenger.arena.migrering.api.models.MigreringStartetHendelseResponse
+import no.nav.dagpenger.arena.migrering.api.models.OpplysningDatatype
 import no.nav.dagpenger.arena.migrering.api.models.OpplysningKontrollResultatResponse
 import no.nav.dagpenger.arena.migrering.api.models.OpplysningResponse
+import no.nav.dagpenger.arena.migrering.api.models.TekstOpplysningVerdi
+import no.nav.dagpenger.arena.migrering.api.models.TekstOpplysningVerdiDatatype
 import no.nav.dagpenger.arena.migrering.api.models.TypetOpplysningResponse
 import no.nav.dagpenger.arena.migrering.api.models.TypetOpplysningVerdi
 import no.nav.dagpenger.behandling.api.models.OpplysningsverdiDTO
@@ -43,8 +47,12 @@ import no.nav.dagpenger.migrering.arena.migrering.meldinger.MigreringSimuleringK
 import no.nav.dagpenger.migrering.arena.migrering.meldinger.MigreringSimuleringResultatMeldingV1
 import no.nav.dagpenger.migrering.arena.migrering.meldinger.MigreringStartetMeldingV1
 import no.nav.dagpenger.migrering.arena.migrering.meldinger.MottattMelding
+import no.nav.dagpenger.migrering.arena.migrering.opplysninger.Datatype
 import no.nav.dagpenger.migrering.arena.migrering.opplysninger.Opplysning
+import no.nav.dagpenger.migrering.arena.migrering.opplysninger.OpplysningKontrollResultat
 import no.nav.dagpenger.migrering.arena.migrering.opplysninger.Opplysninger.aktiveProdusenter
+import no.nav.dagpenger.migrering.arena.migrering.opplysninger.verdier.BarnListe
+import no.nav.dagpenger.migrering.arena.migrering.opplysninger.verdier.tilInntekt
 import no.nav.dagpenger.migrering.objectMapper
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -354,15 +362,12 @@ class MigreringMediator(
                                 ManglendeOpplysningResponse(
                                     uuid = it.uuid,
                                     navn = it.navn,
+                                    datatype = it.datatype.tilRespons(),
                                 )
                             },
                         opplysninger =
                             melding.opplysninger.map {
-                                OpplysningResponse(
-                                    navn = it.navn,
-                                    verdi = it.verdi,
-                                    uuid = it.uuid,
-                                )
+                                it.tilRespons()
                             },
                     )
             }
@@ -378,11 +383,7 @@ class MigreringMediator(
                         hendelse = hendelse.hendelse,
                         opplysninger =
                             melding.opplysninger.map {
-                                OpplysningResponse(
-                                    navn = it.navn,
-                                    verdi = it.verdi,
-                                    uuid = it.uuid,
-                                )
+                                it.tilRespons()
                             },
                     )
             }
@@ -419,23 +420,11 @@ class MigreringMediator(
                         hendelse = hendelse.hendelse,
                         ok =
                             melding.ok.map {
-                                OpplysningKontrollResultatResponse(
-                                    navn = it.navn,
-                                    uuid = it.uuid,
-                                    ok = it.ok,
-                                    dpSakVerdi = it.dpSakVerdi,
-                                    arenaVerdi = it.arenaVerdi,
-                                )
+                                it.tilRespons()
                             },
                         feilet =
                             melding.feilet.map {
-                                OpplysningKontrollResultatResponse(
-                                    navn = it.navn,
-                                    uuid = it.uuid,
-                                    ok = it.ok,
-                                    dpSakVerdi = it.dpSakVerdi,
-                                    arenaVerdi = it.arenaVerdi,
-                                )
+                                it.tilRespons()
                             },
                     )
             }
@@ -486,3 +475,51 @@ class MigreringMediator(
 }
 
 internal fun OpplysningsverdiDTO.tilRespons(): TypetOpplysningVerdi = objectMapper.convertValue(this, TypetOpplysningVerdi::class.java)
+
+internal fun Datatype.tilRespons(): OpplysningDatatype = OpplysningDatatype.valueOf(name.uppercase())
+
+internal fun Opplysning<*>.tilRespons(): OpplysningResponse =
+    OpplysningResponse(
+        navn = navn,
+        uuid = uuid,
+        datatype = datatype.tilRespons(),
+        verdi = verdi?.let { tilTypetVerdi(datatype, it) },
+    )
+
+internal fun OpplysningKontrollResultat.tilRespons(): OpplysningKontrollResultatResponse =
+    OpplysningKontrollResultatResponse(
+        uuid = uuid,
+        navn = navn,
+        ok = ok,
+        datatype = datatype.tilRespons(),
+        dpSakVerdi = dpSakVerdi?.let { tilKontrollVerdi(datatype, it) },
+        arenaVerdi = arenaVerdi?.let { tilKontrollVerdi(datatype, it) },
+    )
+
+// Inntekt sammenlignes på inntektsId, og er en tekst i TypetOpplysningVerdi, som i dp-behandling.
+private fun tilKontrollVerdi(
+    datatype: Datatype,
+    verdi: Any,
+): TypetOpplysningVerdi =
+    if (datatype == Datatype.Inntekt) {
+        val inntektsId = verdi as? String ?: verdi.tilInntekt()?.inntektsId.orEmpty()
+        TekstOpplysningVerdi(inntektsId, TekstOpplysningVerdiDatatype.INNTEKT)
+    } else {
+        objectMapper.convertValue(typetJson(datatype, verdi), TypetOpplysningVerdi::class.java)
+    }
+
+private fun tilTypetVerdi(
+    datatype: Datatype,
+    verdi: Any,
+): ArenaOpplysningVerdi = objectMapper.convertValue(typetJson(datatype, verdi), ArenaOpplysningVerdi::class.java)
+
+private fun typetJson(
+    datatype: Datatype,
+    verdi: Any,
+): Map<String, Any?> =
+    if (datatype == Datatype.Barn) {
+        val barneliste = objectMapper.convertValue(verdi, BarnListe::class.java)
+        mapOf("datatype" to datatype.navn, "verdi" to barneliste.barn, "søknadBarnId" to barneliste.søknadbarnId)
+    } else {
+        mapOf("datatype" to datatype.navn, "verdi" to verdi)
+    }
