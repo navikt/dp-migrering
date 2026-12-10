@@ -4,10 +4,11 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import no.nav.dagpenger.migrering.arena.migrering.MigreringsKontekst
 import java.util.UUID
 
-class BruktBeregningsregel : OpplysningProdusent<String> {
+// Arena: ? vedtakfakta BERREGEL
+class BruktBeregningsregel : TekstOpplysningProdusent {
     override val rolle = OpplysningProdusent.Rolle.Resultat
     override val aktiv: Boolean = false
-    override val opplysningsType: Class<String> = String::class.java
+    override val status: OpplysningProdusent.Status = OpplysningProdusent.Status.Alfa
 
     companion object {
         val logger = KotlinLogging.logger {}
@@ -18,11 +19,14 @@ class BruktBeregningsregel : OpplysningProdusent<String> {
 
 //  Vedtaksfakta. Må nok konverteres til DP-sak sine verdier for beregningsregler. DPGRLGREGL (beregningsregelverk pr node)
 
-    override suspend fun produser(kontekst: MigreringsKontekst): Opplysning<String> =
-        Opplysning(
+    override suspend fun produser(kontekst: MigreringsKontekst): Opplysning<String> {
+        val fakta = kontekst.sakTilMigrering.vedtakfakta.firstOrNull { fakta -> fakta.kode == "BERREGEL" }
+
+        return Opplysning(
             navn = opplysningsNavn,
-            verdi = null,
-            gyldigFraOgMed = null,
+            verdi = fakta?.verdi,
+            gyldigFraOgMed = fakta?.gyldigFra,
             uuid = opplysningsId,
         )
+    }
 }

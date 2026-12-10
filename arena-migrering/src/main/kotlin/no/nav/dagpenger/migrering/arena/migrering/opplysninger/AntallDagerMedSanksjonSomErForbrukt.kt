@@ -4,10 +4,11 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import no.nav.dagpenger.migrering.arena.migrering.MigreringsKontekst
 import java.util.UUID
 
-class AntallDagerMedSanksjonSomErForbrukt : OpplysningProdusent<Int> {
-    override val rolle = OpplysningProdusent.Rolle.Fakta
-    override val aktiv: Boolean = false
-    override val opplysningsType: Class<Int> = Int::class.java
+// Arena: kvotebruk BORT vedtak F (ikke T?)
+class AntallDagerMedSanksjonSomErForbrukt : HeltallsOpplysningProdusent {
+    override val rolle = OpplysningProdusent.Rolle.Resultat
+    override val aktiv: Boolean = true
+    override val status: OpplysningProdusent.Status = OpplysningProdusent.Status.Dummy
 
     companion object {
         val logger = KotlinLogging.logger {}
@@ -19,8 +20,8 @@ class AntallDagerMedSanksjonSomErForbrukt : OpplysningProdusent<Int> {
     override suspend fun produser(kontekst: MigreringsKontekst): Opplysning<Int> =
         Opplysning(
             navn = opplysningsNavn,
-            verdi = null,
-            gyldigFraOgMed = null,
+            verdi = 0,
+            gyldigFraOgMed = kontekst.opprettetTidspunkt.toLocalDate(),
             uuid = opplysningsId,
         )
 }

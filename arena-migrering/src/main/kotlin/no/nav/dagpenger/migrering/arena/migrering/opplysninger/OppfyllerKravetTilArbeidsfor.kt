@@ -3,18 +3,40 @@ package no.nav.dagpenger.migrering.arena.migrering.opplysninger
 import no.nav.dagpenger.migrering.arena.migrering.MigreringsKontekst
 import java.util.UUID
 
-class OppfyllerKravetTilArbeidsfor : OpplysningProdusent<Boolean> {
-    override val rolle = OpplysningProdusent.Rolle.Fakta
-    override val aktiv: Boolean = false
-    override val opplysningsType: Class<Boolean> = Boolean::class.java
+class OppfyllerKravetTilArbeidsfor : BoolskOpplysningProdusent {
+    override val rolle = OpplysningProdusent.Rolle.Resultat
+    override val aktiv: Boolean = true
+    override val status: OpplysningProdusent.Status = OpplysningProdusent.Status.Verifisert
     override val opplysningsId: UUID = UUID.fromString("0194881f-9442-707b-a6ee-e96c06877bdd")
     override val opplysningsNavn: String = "Oppfyller kravet til å være arbeidsfør"
 
-    override suspend fun produser(kontekst: MigreringsKontekst): Opplysning<Boolean> =
-        Opplysning(
+    override suspend fun produser(kontekst: MigreringsKontekst): Opplysning<Boolean> {
+        val vilkaar = kontekst.sakTilMigrering.vilkaarsVurderinger.firstOrNull { vilkaar -> vilkaar.kode == "ARBFØR" }
+
+        if (vilkaar == null) {
+            vedManglendeOpplysning()
+        }
+
+        return Opplysning(
             navn = opplysningsNavn,
-            verdi = null,
-            gyldigFraOgMed = null,
+            verdi = verdi(vilkaar?.verdi),
+            gyldigFraOgMed = vilkaar?.gyldigFra,
             uuid = opplysningsId,
         )
+    }
+
+    private fun verdi(verdi: String?): Boolean? =
+        when (verdi) {
+            "J" -> {
+                true
+            }
+
+            "N" -> {
+                false
+            }
+
+            else -> {
+                null
+            }
+        }
 }

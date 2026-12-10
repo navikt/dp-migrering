@@ -1,27 +1,30 @@
 package no.nav.dagpenger.migrering.arena.migrering
 
 import com.github.navikt.tbd_libs.rapids_and_rivers.test_support.TestRapid
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
-import io.mockk.Called
 import io.mockk.Runs
-import io.mockk.clearMocks
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
+import io.mockk.spyk
 import io.mockk.verify
-import no.nav.dagpenger.migrering.arena.migrering.opplysninger.Opplysning
+import io.mockk.verifyOrder
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.test.runTest
+import no.nav.dagpenger.migrering.arena.migrering.meldinger.MigreringStartetMeldingV1
+import no.nav.dagpenger.migrering.arena.migrering.mottak.MigreringStartetMottak
 import no.nav.dagpenger.migrering.konfigurasjon.Feature
 import no.nav.dagpenger.migrering.konfigurasjon.skruAvFeatures
 import no.nav.dagpenger.migrering.konfigurasjon.skruPåFeature
-import org.approvaltests.Approvals
-import org.approvaltests.core.Options
-import org.approvaltests.namer.NamerWrapper
-import tools.jackson.core.util.DefaultIndenter
-import tools.jackson.core.util.DefaultPrettyPrinter
-import tools.jackson.databind.JsonNode
-import tools.jackson.databind.json.JsonMapper
-import java.nio.file.Paths
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.UUID
@@ -37,329 +40,226 @@ class StartMigreringMottakSpec :
             skruAvFeatures()
         }
 
-        "ignorerer den første migrering_startet-meldingen uten manglendeOpplysninger" {
-            val test = StartMigreringTest()
-            test.startMigrering()
-            test.rapid.inspektør.size shouldBe 1
-            clearMocks(test.repository, answers = false)
+        "skal starte migrering" {
+            runTest {
+                val rapid = spyk(TestRapid())
+                val test = StartMigreringTest(rapid, backgroundScope)
 
-            test.rapid.sendTestMessage(
-                test.rapid.inspektør
-                    .message(0)
-                    .toString(),
-            )
+                val migrering = test.startMigrering()
 
-            test.rapid.inspektør.size shouldBe 1
-            verify { test.repository wasNot Called }
-        }
+                verify(exactly = 1) { test.repository.lagreMigrering(migrering) }
+                coVerify(exactly = 0) {
+                    test.arenaMigreringRepository.hentSakTilMigrering(any(), any())
+                    test.repository.lagreOpplysninger(any(), any())
+                }
+                rapid.inspektør.size shouldBe 0
 
-        "svarer med manglende opplysninger når den andre tjenesten ikke har mottatt noen ennå" {
-            val test = StartMigreringTest()
-            val migreringId = test.startMigrering().migreringId
-            val opplysning = Opplysning("Dagsats", 1500, LocalDate.of(2026, 11, 6), UUID.randomUUID())
-            every {
-                test.repository.hentManglendeOpplysningerForMigrering(migreringId, listOf(opplysning.uuid))
-            } returns listOf(MigreringOpplysning(opplysning, false, null))
+                testScheduler.runCurrent()
 
-            test.rapid.sendTestMessage(
-                svarMedManglendeOpplysninger(test.rapid.inspektør.message(0), listOf(opplysning.uuid)),
-            )
+                rapid.inspektør.size shouldBe 1
+                rapid.inspektør.message(0)["migreringId"].asString() shouldBe migrering.migreringId.toString()
+                coVerifyOrder {
+                    test.repository.lagreMigrering(migrering)
+                    test.arenaMigreringRepository.hentSakTilMigrering(
+                        migrering.sakId,
+                        migrering.migreringTidspunkt.atStartOfDay(),
+                    )
+                    test.repository.lagreOpplysninger(migrering.migreringId, any())
+                    rapid.publish(any<String>())
+                }
 
-            test.rapid.inspektør.size shouldBe 2
-            val svar = test.rapid.inspektør.message(1)
-            svar["@event_name"].asString() shouldBe "migrering_startet"
-            svar["migreringId"].asString() shouldBe migreringId.toString()
-            svar["sakId"].asInt() shouldBe 12345
-            svar["simulering"].asBoolean() shouldBe true
-            svar["initiertAv"].asString() shouldBe "testbruker"
-            svar["manglendeOpplysninger"].isNull shouldBe true
-            val sendteOpplysninger = svar["opplysninger"].asArray().toList()
-            sendteOpplysninger.size shouldBe 1
-            sendteOpplysninger.single()["uuid"].asString() shouldBe opplysning.uuid.toString()
-            sendteOpplysninger.single()["navn"].asString() shouldBe opplysning.navn
-            sendteOpplysninger.single()["verdi"].asInt() shouldBe opplysning.verdi
-            sendteOpplysninger.single()["gyldigFraOgMed"].asString() shouldBe opplysning.gyldigFraOgMed.toString()
-            verify(exactly = 1) {
-                test.repository.hentManglendeOpplysningerForMigrering(migreringId, listOf(opplysning.uuid))
-                test.repository.markereOpplysningerSomMigrert(migreringId, listOf(opplysning))
-            }
-        }
+                val publisertMelding = rapid.inspektør.message(0).toString()
+                rapid.sendTestMessage(publisertMelding)
 
-        "sender både tidligere migrerte og nye opplysninger gjennom flere svarrunder" {
-            val test = StartMigreringTest()
-            val migrering = test.startMigrering()
-            val migreringId = migrering.migreringId
-            val dagsats =
-                Opplysning(
-                    "Dagsats",
-                    1500,
-                    LocalDate.of(2026, 11, 6),
-                    UUID.fromString("0194881f-9428-74d5-b160-f63a4c61a24f"),
-                )
-            val samordnet =
-                Opplysning("Samordnet", false, null, UUID.fromString("0194881f-9428-74d5-b160-f63a4c61a23c"))
-            val markdown =
-                StringBuilder(
-                    """
-                    # Migreringsflyt
-
-                    Meldingsflyten kjøres med TestRapid og den faktiske MigreringMediator.
-                    Den andre tjenesten simuleres, og repository-et mockes.
-                    Dokumentet viser hele JSON-meldingen i hvert steg, inkludert transportmetadata.
-                    Variable tekstverdier i transportmetadata er erstattet med `<metadata>`.
-                    Den genererte migrerings-ID-en er erstattet med `<migreringId>`.
-
-                    """.trimIndent(),
-                ).appendLine()
-            every {
-                test.repository.hentManglendeOpplysningerForMigrering(migreringId, listOf(dagsats.uuid))
-            } returns listOf(MigreringOpplysning(dagsats, false, null))
-            every {
-                test.repository.hentManglendeOpplysningerForMigrering(migreringId, listOf(samordnet.uuid))
-            } returns
-                listOf(
-                    MigreringOpplysning(dagsats, true, LocalDateTime.of(2026, 11, 6, 8, 0)),
-                    MigreringOpplysning(samordnet, false, null),
-                )
-
-            test.rapid.inspektør.size shouldBe 1
-            val startMelding = test.rapid.inspektør.message(0)
-            startMelding["@event_name"].asString() shouldBe "migrering_startet"
-            startMelding["migreringId"].asString() shouldBe migreringId.toString()
-            startMelding["ident"].asString() shouldBe "testident"
-            startMelding["sakId"].asInt() shouldBe 12345
-            startMelding["simulering"].asBoolean() shouldBe true
-            startMelding["initiertAv"].asString() shouldBe "testbruker"
-            startMelding["migreringsTidspunkt"].asString() shouldBe "2026-11-06"
-            startMelding["opplysninger"].asArray().toList() shouldBe emptyList()
-            markdown.dokumenterMelding(
-                "1. Migreringen starter uten opplysninger",
-                "Den første migrering_startet-meldingen har en tom opplysningsliste. Mottaket svarer ikke.",
-                startMelding,
-            )
-            test.rapid.sendTestMessage(startMelding.toString())
-            test.rapid.inspektør.size shouldBe 1
-            verify(exactly = 0) { test.repository.hentManglendeOpplysningerForMigrering(any(), any()) }
-
-            val førsteForespørsel = svarMedManglendeOpplysninger(startMelding, listOf(dagsats.uuid))
-            markdown.dokumenterMelding(
-                "2. Den andre tjenesten etterspør dagsats",
-                "Tjenesten setter manglendeOpplysninger på startmeldingen og beholder den tomme opplysningslisten.",
-                dokumentasjonMapper.readTree(førsteForespørsel),
-            )
-            test.rapid.sendTestMessage(førsteForespørsel)
-            test.rapid.inspektør.size shouldBe 2
-            val førsteSvar = test.rapid.inspektør.message(1)
-            markdown.dokumenterMelding(
-                "3. Mottaket sender dagsats",
-                "Mottaket henter dagsats fra repository-et, publiserer den og markerer den som migrert.",
-                førsteSvar,
-            )
-            førsteSvar["migreringId"].asString() shouldBe migreringId.toString()
-            førsteSvar["manglendeOpplysninger"].isNull shouldBe true
-            førsteSvar["opplysninger"]
-                .asArray()
-                .toList()
-                .map { it["uuid"].asString() } shouldBe listOf(dagsats.uuid.toString())
-
-            val andreForespørsel =
-                svarMedManglendeOpplysninger(førsteSvar, listOf(samordnet.uuid))
-            markdown.dokumenterMelding(
-                "4. Den andre tjenesten etterspør samordning",
-                "Svaret inneholder dagsatsen tjenesten allerede har mottatt, og etterspør samordning.",
-                dokumentasjonMapper.readTree(andreForespørsel),
-            )
-            test.rapid.sendTestMessage(andreForespørsel)
-
-            test.rapid.inspektør.size shouldBe 3
-            val svar = test.rapid.inspektør.message(2)
-            markdown.dokumenterMelding(
-                "5. Mottaket sender tidligere migrerte og nye opplysninger",
-                "Repository-et returnerer både tidligere migrert dagsats og etterspurt samordning. " +
-                    "Mottaket publiserer begge uten duplikater og markerer dem som migrert.",
-                svar,
-            )
-            svar["migreringId"].asString() shouldBe migreringId.toString()
-            svar["manglendeOpplysninger"].isNull shouldBe true
-            val sendteOpplysninger = svar["opplysninger"].asArray().toList()
-            sendteOpplysninger.map { it["uuid"].asString() } shouldBe
-                listOf(dagsats.uuid.toString(), samordnet.uuid.toString())
-            sendteOpplysninger[0]["verdi"].asInt() shouldBe 1500
-            sendteOpplysninger[1]["verdi"].asBoolean() shouldBe false
-            verify(exactly = 1) {
-                test.repository.hentManglendeOpplysningerForMigrering(migreringId, listOf(dagsats.uuid))
-                test.repository.hentManglendeOpplysningerForMigrering(migreringId, listOf(samordnet.uuid))
-                test.repository.markereOpplysningerSomMigrert(migreringId, listOf(dagsats))
-                test.repository.markereOpplysningerSomMigrert(migreringId, listOf(dagsats, samordnet))
-            }
-
-            val dokumentasjonPath =
-                Paths
-                    .get("")
-                    .toAbsolutePath()
-                    .parent
-                    .resolve("docs")
-                    .toString() + "/"
-            val options =
-                Options()
-                    .forFile()
-                    .withNamer(NamerWrapper({ "MigreringFlyt" }, { dokumentasjonPath }))
-                    .forFile()
-                    .withExtension(".md")
-            Approvals.verify(markdown.toString(), options)
-        }
-
-        "behandler ikke sitt eget svar på nytt" {
-            val test = StartMigreringTest()
-            val migreringId = test.startMigrering().migreringId
-            val opplysning = Opplysning("Dagsats", 1500, null, UUID.randomUUID())
-            every {
-                test.repository.hentManglendeOpplysningerForMigrering(migreringId, listOf(opplysning.uuid))
-            } returns listOf(MigreringOpplysning(opplysning, false, null))
-            test.rapid.sendTestMessage(
-                svarMedManglendeOpplysninger(test.rapid.inspektør.message(0), listOf(opplysning.uuid)),
-            )
-            test.rapid.inspektør.size shouldBe 2
-
-            test.rapid.sendTestMessage(
-                test.rapid.inspektør
-                    .message(1)
-                    .toString(),
-            )
-
-            test.rapid.inspektør.size shouldBe 2
-            verify(exactly = 1) {
-                test.repository.hentManglendeOpplysningerForMigrering(migreringId, listOf(opplysning.uuid))
-                test.repository.markereOpplysningerSomMigrert(migreringId, listOf(opplysning))
-            }
-        }
-
-        "svarer ikke når start migrering er deaktivert" {
-            val test = StartMigreringTest()
-            test.startMigrering()
-            test.rapid.inspektør.size shouldBe 1
-            clearMocks(test.repository, answers = false)
-            skruAvFeatures()
-
-            test.rapid.sendTestMessage(
-                svarMedManglendeOpplysninger(test.rapid.inspektør.message(0), listOf(UUID.randomUUID())),
-            )
-
-            test.rapid.inspektør.size shouldBe 1
-            verify { test.repository wasNot Called }
-        }
-    })
-
-private class StartMigreringTest {
-    val rapid = TestRapid()
-    private val arenaRepository = mockk<ArenaRepository>()
-    val repository = mockk<MigreringRepository>()
-    private val mediator =
-        MigreringMediator(
-            arenaRepository = arenaRepository,
-            migreringRepository = repository,
-            rapidsConnection = rapid,
-        )
-
-    init {
-        every { arenaRepository.hentIdentForSak(12345) } returns "testident"
-        every { arenaRepository.hentSakTilMigrering(12345) } returns
-            ArenaSakMigrering(
-                vilkaarsVurderinger = emptyList(),
-                vedtakfakta = emptyList(),
-                personopplysninger = emptyList(),
-                personFodselsdatoMigrering = emptyList(),
-                rettighetstype = emptyList(),
-                forbrukteDagerDP = emptyList(),
-                forbrukteDagerPERM = emptyList(),
-                forbrukteDagerFISK = emptyList(),
-                tidsbegrensetVedtak = emptyList(),
-            )
-        every { repository.lagre(any()) } just Runs
-        every { repository.lagreOpplysninger(any(), any()) } just Runs
-        every { repository.markereOpplysningerSomMigrert(any(), any()) } just Runs
-        StartMigreringMottak(
-            rapidsConnection = rapid,
-            migreringMediator = mediator,
-        )
-    }
-
-    suspend fun startMigrering(): Migrering =
-        mediator.startMigrering(
-            sakId = 12345,
-            initiertAv = "testbruker",
-            simulering = true,
-            migreringsTidspunkt = LocalDate.of(2026, 11, 6),
-        )
-}
-
-private fun svarMedManglendeOpplysninger(
-    melding: JsonNode,
-    manglendeOpplysninger: List<UUID>,
-): String =
-    dokumentasjonMapper
-        .readTree(melding.toString())
-        .asObject()
-        .apply {
-            replace("manglendeOpplysninger", dokumentasjonMapper.valueToTree(manglendeOpplysninger.map(UUID::toString)))
-        }.toString()
-
-private fun StringBuilder.dokumenterMelding(
-    tittel: String,
-    beskrivelse: String,
-    melding: JsonNode,
-) {
-    appendLine("## $tittel")
-    appendLine()
-    appendLine(beskrivelse)
-    appendLine()
-    val indenter = DefaultIndenter("  ", "\n")
-    val prettyPrinter =
-        DefaultPrettyPrinter()
-            .withObjectIndenter(indenter)
-            .withArrayIndenter(indenter)
-    appendLine("```json")
-    appendLine(
-        dokumentasjonMapper.writer().with(prettyPrinter).writeValueAsString(normaliserMetadata(melding)),
-    )
-    appendLine("```")
-    appendLine()
-}
-
-private val dokumentasjonMapper = JsonMapper.builder().build()
-private val metadataFelter = setOf("@id", "@opprettet", "@forårsaket_av", "system_participating_services")
-
-private fun normaliserMetadata(
-    melding: JsonNode,
-    metadata: Boolean = false,
-): JsonNode =
-    when {
-        melding.isObject -> {
-            dokumentasjonMapper.createObjectNode().apply {
-                melding.properties().sortedBy { it.key }.forEach { (navn, verdi) ->
-                    replace(
-                        navn,
-                        if (navn == "migreringId") {
-                            dokumentasjonMapper.valueToTree<JsonNode>("<migreringId>")
-                        } else {
-                            normaliserMetadata(verdi, metadata || navn in metadataFelter)
-                        },
+                verify(exactly = 1) {
+                    test.repository.lagreMigrering(any())
+                    test.repository.lagreOpplysninger(any(), any())
+                    test.repository.lagreMigreringHendelse(
+                        any(),
+                        any(),
+                        any(),
+                        any(),
+                        any(),
+                        any(),
+                        any(),
                     )
                 }
             }
         }
 
-        melding.isArray -> {
-            dokumentasjonMapper.createArrayNode().apply {
-                melding.asArray().toList().forEach { add(normaliserMetadata(it, metadata)) }
+        "skal ikke starte bakgrunnsarbeid hvis lagring av migrering feiler" {
+            runTest {
+                val test = StartMigreringTest(migreringsScope = backgroundScope)
+                every { test.repository.lagreMigrering(any()) } throws IllegalStateException("Databasefeil")
+
+                shouldThrow<IllegalStateException> { test.startMigrering() }
+                testScheduler.runCurrent()
+
+                coVerify(exactly = 0) {
+                    test.arenaMigreringRepository.hentSakTilMigrering(any(), any())
+                    test.repository.lagreOpplysninger(any(), any())
+                }
+                test.rapid.inspektør.size shouldBe 0
             }
         }
 
-        metadata && melding.isString -> {
-            dokumentasjonMapper.valueToTree<JsonNode>("<metadata>")
+        "skal kunne starte en ny migrering etter feil i bakgrunnsarbeidet" {
+            runTest {
+                val migreringsScope =
+                    CoroutineScope(backgroundScope.coroutineContext + SupervisorJob(backgroundScope.coroutineContext[Job]))
+                val test = StartMigreringTest(migreringsScope = migreringsScope)
+                coEvery { test.arenaMigreringRepository.hentSakTilMigrering(any(), any()) } throws
+                    IllegalStateException("Kunne ikke hente opplysninger")
+
+                test.startMigrering()
+                testScheduler.runCurrent()
+
+                migreringsScope.isActive shouldBe true
+                verify(exactly = 0) { test.repository.lagreOpplysninger(any(), any()) }
+                test.rapid.inspektør.size shouldBe 0
+
+                coEvery { test.arenaMigreringRepository.hentSakTilMigrering(any(), any()) } returns test.sak
+                val migrering = test.startMigrering()
+                testScheduler.runCurrent()
+
+                test.rapid.inspektør.size shouldBe 1
+                test.rapid.inspektør
+                    .message(0)["migreringId"]
+                    .asString() shouldBe migrering.migreringId.toString()
+            }
         }
 
-        else -> {
-            melding
+        "skal ikke publisere startmelding hvis lagring av opplysninger feiler" {
+            runTest {
+                val migreringsScope =
+                    CoroutineScope(backgroundScope.coroutineContext + SupervisorJob(backgroundScope.coroutineContext[Job]))
+                val test = StartMigreringTest(migreringsScope = migreringsScope)
+                every { test.repository.lagreOpplysninger(any(), any()) } throws IllegalStateException("Databasefeil")
+
+                test.startMigrering()
+                testScheduler.runCurrent()
+
+                verify(exactly = 1) { test.repository.lagreOpplysninger(any(), any()) }
+                test.rapid.inspektør.size shouldBe 0
+                migreringsScope.isActive shouldBe true
+            }
         }
+
+        "skal kansellere bakgrunnsarbeidet når scopet stoppes" {
+            runTest {
+                val test = StartMigreringTest(migreringsScope = backgroundScope)
+
+                test.startMigrering()
+                backgroundScope.cancel()
+                testScheduler.runCurrent()
+
+                coVerify(exactly = 0) {
+                    test.arenaMigreringRepository.hentSakTilMigrering(any(), any())
+                    test.repository.lagreOpplysninger(any(), any())
+                }
+                test.rapid.inspektør.size shouldBe 0
+            }
+        }
+
+        "skal motta start migrering melding og lagre migrering hendelse" {
+            val rapid = spyk(TestRapid())
+            val test = StartMigreringTest(rapid)
+
+            test.sendTestMigreringStartet()
+
+            verifyOrder {
+                test.repository.lagreMigreringHendelse(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                )
+            }
+        }
+    })
+
+private class StartMigreringTest(
+    val rapid: TestRapid = TestRapid(),
+    migreringsScope: CoroutineScope = mockk(),
+) {
+    val arenaMigreringRepository = mockk<ArenaMigreringRepository>()
+    val repository = mockk<MigreringRepository>()
+    val mediator =
+        MigreringMediator(
+            arenaMigreringRepository = arenaMigreringRepository,
+            migreringRepository = repository,
+            rapid = rapid,
+            migreringsScope = migreringsScope,
+        )
+
+    val sak =
+        ArenaSakMigrering(
+            vilkaarsVurderinger = emptyList(),
+            vedtakfakta = emptyList(),
+            personopplysninger = emptyList(),
+            personFodselsdatoMigrering = emptyList(),
+            rettighetstype = emptyList(),
+            tidsbegrensetVedtak = emptyList(),
+            inntekt = null,
+            erDeks = emptyList(),
+            gjenstaendeTeller = emptyList(),
+            initiellTeller = emptyList(),
+            aktfase = emptyList(),
+            sisteVedtakfakta = emptyList(),
+            sisteVilkaarVurdering = emptyList(),
+            grunnbelop = emptyList(),
+        )
+
+    init {
+        every { arenaMigreringRepository.hentIdentForSak(12345) } returns "testident"
+
+        coEvery { arenaMigreringRepository.hentSakTilMigrering(12345, any()) } returns sak
+        every { repository.lagreMigrering(any()) } just Runs
+        every { repository.lagreOpplysninger(any(), any()) } just Runs
+        every { repository.lagreMigreringHendelse(any(), any(), any(), any(), any(), any(), any()) } just Runs
+        every { repository.lagreMigreringMelding(any(), any(), any()) } just Runs
+        every { repository.markereOpplysningerSomMigrert(any(), any()) } just Runs
+        MigreringStartetMottak(
+            rapidsConnection = rapid,
+            migreringMediator = mediator,
+        )
     }
+
+    private val migrering =
+        Migrering(
+            migreringId = UUID.randomUUID(),
+            ident = "testident",
+            sakId = 12345,
+            initiertAv = "testident",
+            opprettet = LocalDateTime.now(),
+            migreringTidspunkt = LocalDate.now(),
+            simulering = true,
+        )
+
+    fun startMigrering(): Migrering =
+        mediator.startMigrering(
+            sakId = migrering.sakId,
+            initiertAv = migrering.initiertAv,
+            simulering = migrering.simulering,
+            migreringsTidspunkt = migrering.migreringTidspunkt,
+        )
+
+    fun sendTestMigreringStartet() =
+        rapid.sendTestMessage(
+            MigreringStartetMeldingV1
+                .fra(
+                    Migrering(
+                        migreringId = UUID.randomUUID(),
+                        ident = "testident",
+                        sakId = 12345,
+                        initiertAv = "testident",
+                        opprettet = LocalDateTime.now(),
+                        migreringTidspunkt = LocalDate.now(),
+                        simulering = true,
+                    ),
+                ).toJson(),
+        )
+}

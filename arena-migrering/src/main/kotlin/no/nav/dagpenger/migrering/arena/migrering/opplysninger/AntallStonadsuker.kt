@@ -1,22 +1,16 @@
 package no.nav.dagpenger.migrering.arena.migrering.opplysninger
 
-import io.github.oshai.kotlinlogging.KotlinLogging
 import no.nav.dagpenger.migrering.arena.migrering.MigreringsKontekst
 import java.util.UUID
 
-// QA OK
-
-class AntallStonadsuker : OpplysningProdusent<Int> {
+// Arena: vedtakfakta PER
+class AntallStonadsuker : HeltallsOpplysningProdusent {
     override val rolle = OpplysningProdusent.Rolle.Fakta
     override val aktiv: Boolean = true
-    override val opplysningsType: Class<Int> = Int::class.java
+    override val status: OpplysningProdusent.Status = OpplysningProdusent.Status.Verifisert
 
-    companion object {
-        val logger = KotlinLogging.logger {}
-    }
-
-    override val opplysningsId: UUID = UUID.fromString("0194881f-943d-77a7-969c-147999f15459")
-    override val opplysningsNavn: String = "Antall stønadsuker (stønadsperiode)"
+    override val opplysningsId: UUID = UUID.fromString("0194881f-943d-77a7-969c-147999f15456")
+    override val opplysningsNavn: String = "Antall stønadsuker"
 
     override suspend fun produser(kontekst: MigreringsKontekst): Opplysning<Int> {
         val fakta =

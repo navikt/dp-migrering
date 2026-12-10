@@ -10,15 +10,20 @@ import io.ktor.server.cio.CIOApplicationEngine
 import io.ktor.server.engine.EmbeddedServer
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.plugins.statuspages.StatusPages
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import no.dagpenger.ArenaStatistikkRepository
 import no.dagpenger.OppdaterMenneskerMetrikk
 import no.nav.dagpenger.migrering.api.apiConfig
 import no.nav.dagpenger.migrering.api.auth.AuthFactory
 import no.nav.dagpenger.migrering.api.statusPagesConfig
-import no.nav.dagpenger.migrering.arena.migrering.ArenaRepository
-import no.nav.dagpenger.migrering.arena.migrering.MigreringMediator
+import no.nav.dagpenger.migrering.arena.migrering.ArenaMigreringOracleRepository
+import no.nav.dagpenger.migrering.arena.migrering.InntektClient
 import no.nav.dagpenger.migrering.arena.migrering.MigreringRepositoryPostgres
-import no.nav.dagpenger.migrering.arena.migrering.StartMigreringMottak
+import no.nav.dagpenger.migrering.arena.migrering.MigreringRuntime
+import no.nav.dagpenger.migrering.arena.migrering.dpInntektApiTokenProvider
 import no.nav.dagpenger.migrering.db.OracleDataSourceBuilder
 import no.nav.dagpenger.migrering.db.PostgresDataSourceBuilder
 import no.nav.dagpenger.migrering.konfigurasjon.Configuration
@@ -48,20 +53,38 @@ internal class ApplicationBuilder(
                 }
             },
         ) { server: EmbeddedServer<CIOApplicationEngine, CIOApplicationEngine.Configuration>, rapid: KafkaRapid ->
-            val migreringMediator =
-                MigreringMediator(
-                    arenaRepository = ArenaRepository(dataSource),
-                    migreringRepository = MigreringRepositoryPostgres(postgresDataSourceBuilder.dbsession),
-                    rapidsConnection = rapid,
+            val migreringsScope =
+                CoroutineScope(
+                    server.application.coroutineContext +
+                        SupervisorJob(server.application.coroutineContext[Job]) +
+                        Dispatchers.IO,
                 )
+
+            val arenaMigreringRepository =
+                ArenaMigreringOracleRepository(
+                    dataSource,
+                    InntektClient(
+                        tokenProvider = {
+                            dpInntektApiTokenProvider.clientCredentials(Configuration.dpInntektApiScope).access_token
+                                ?: throw RuntimeException("Klarte ikke hente token")
+                        },
+                    ),
+                )
+            val migreringRepository = MigreringRepositoryPostgres(postgresDataSourceBuilder.dbsession)
+            val migreringRuntime =
+                MigreringRuntime(
+                    rapid = rapid,
+                    migreringsScope = migreringsScope,
+                    arenaMigreringRepository = arenaMigreringRepository,
+                    migreringRepository = migreringRepository,
+                )
+
+            migreringRuntime.registerMottak()
+
             server.application.apiConfig(
                 authFactory = AuthFactory(Configuration.properties),
                 dataSource = dataSource,
-                migreringMediator = migreringMediator,
-            )
-            StartMigreringMottak(
-                rapidsConnection = rapid,
-                migreringMediator = migreringMediator,
+                migreringMediator = migreringRuntime.migreringMediator,
             )
         }
 

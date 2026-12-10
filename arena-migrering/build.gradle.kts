@@ -6,10 +6,15 @@ dependencies {
     implementation(project(path = ":openapi"))
     implementation(project(path = ":uuid-v7"))
     implementation(project(path = ":konfigurasjon"))
+    implementation(project(path = ":behandling-kontrakt"))
     implementation(libs.kotlin.logging)
     implementation("io.ktor:ktor-server-status-pages:${libs.versions.ktor.get()}")
     implementation(libs.kotlinquery)
     implementation(libs.rapids.and.rivers)
+    implementation("io.prometheus:prometheus-metrics-core:1.10.0")
+    implementation(libs.otel.instrumentation.annotations)
+    implementation(libs.otel.api)
+    implementation("io.opentelemetry:opentelemetry-extension-kotlin:${libs.versions.otel.api.get()}")
     api("com.github.navikt:dp-inntekt-kontrakter:2_202609181789745424.d9cfdc")
 
     testImplementation(libs.bundles.kotest.assertions)
@@ -18,5 +23,6 @@ dependencies {
     testImplementation("io.kotest:kotest-assertions-json:${libs.versions.kotest.get()}")
     testImplementation(libs.rapids.and.rivers.test)
     testImplementation(libs.mockk)
-    testImplementation("com.approvaltests:approvaltests:31.0.0")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
+    testImplementation("com.approvaltests:approvaltests:31.1.0")
 }

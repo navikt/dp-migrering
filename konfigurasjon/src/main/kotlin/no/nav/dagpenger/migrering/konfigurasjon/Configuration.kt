@@ -46,6 +46,10 @@ object Configuration {
     val properties =
         ConfigurationProperties.systemProperties() overriding EnvironmentVariables() overriding defaultProperties
 
+    val inntektApiUrl by lazy { properties[Key("DP_INNTEKT_API_URL", stringType)] }
+
+    val dpInntektApiScope by lazy { properties[Key("DP_INNTEKT_API_SCOPE", stringType)] }
+
     val config: Map<String, String> =
         properties.list().reversed().fold(emptyMap()) { map, pair ->
             map + pair.second
