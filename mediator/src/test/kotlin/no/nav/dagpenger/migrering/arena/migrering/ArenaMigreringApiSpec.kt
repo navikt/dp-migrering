@@ -22,8 +22,10 @@ import kotlinx.coroutines.withTimeout
 import no.dagpenger.stpeter.plugin.StPeterPlugin
 import no.dagpenger.stpeter.plugin.TilgangAvvistException
 import no.nav.dagpenger.arena.migrering.api.models.MigreringStartetHendelseResponse
+import no.nav.dagpenger.arena.migrering.api.models.OpplysningProdusentResponse
 import no.nav.dagpenger.arena.migrering.api.models.StartMigreringResponse
 import no.nav.dagpenger.migrering.arena.migrering.TestApplication.withMockAuthServerAndTestApplication
+import no.nav.dagpenger.migrering.arena.migrering.opplysninger.Opplysninger.produsenter
 import no.nav.dagpenger.migrering.konfigurasjon.Feature
 import no.nav.dagpenger.migrering.konfigurasjon.skruAvFeatures
 import no.nav.dagpenger.migrering.konfigurasjon.skruPåFeature
@@ -579,6 +581,27 @@ class ArenaMigreringApiSpec :
             }
 
             verify(exactly = 1) { mediator.hentMigreringMelding(meldingId) }
+        }
+
+        "kan hente alle produsenter" {
+            val mediator = mockk<MigreringMediator>()
+
+            withMockAuthServerAndTestApplication(mediator) {
+                val response = autentisert(endepunkt = "/arena/migrering/opplysning-produsent")
+
+                response.status shouldBe HttpStatusCode.OK
+                val body = response.body<List<OpplysningProdusentResponse>>()
+                body.size shouldBe produsenter.size
+                body.zip(produsenter).forEach { (responseProdusent, forventet) ->
+                    responseProdusent.uuid shouldBe forventet.opplysningsId
+                    responseProdusent.navn shouldBe forventet.opplysningsNavn
+                    responseProdusent.verdiType shouldBe forventet.verdiType.simpleName
+                    responseProdusent.datatype shouldBe forventet.datatype.navn
+                    responseProdusent.aktiv shouldBe forventet.aktiv
+                    responseProdusent.rolle shouldBe forventet.rolle.name
+                    responseProdusent.status shouldBe forventet.status.name
+                }
+            }
         }
     })
 
