@@ -17,11 +17,7 @@ class ArenaMigreringOracleRepository(
         private val logger = KotlinLogging.logger {}
     }
 
-    override fun hentVedtakfakta(
-        sakId: Int,
-        kunSisteVedtakfakta: Set<String>,
-    ): List<ArenaSakMigrering.ArenaVedtakfaktaMigrering> {
-        val vedtakfaktaParams = kunSisteVedtakfakta.mapIndexed { index, _ -> ":kunSisteVedtakfakta$index" }
+    override fun hentVedtakfakta(sakId: Int): List<ArenaSakMigrering.ArenaVedtakfaktaMigrering> {
         val select =
             select(
                 // language=oracle
@@ -42,49 +38,10 @@ class ArenaMigreringOracleRepository(
                          AND    vedt.vedtaktypekode IN ('O','E','G','S')
                          AND    vedt.vedtakstatuskode IN ('IVERK', 'AVSLU')
                          AND    vefa.vedtakverdi IS NOT NULL
-                         AND    vefa.vedtakfaktakode  NOT IN (${vedtakfaktaParams.joinToString(", ")})
                        )
                 AND    vedtakverdi IS NOT NULL
                 """.trimIndent(),
-                mapOf(
-                    "sakId" to sakId,
-                ) + kunSisteVedtakfakta.mapIndexed { index, vedtakfakta -> "kunSisteVedtakfakta$index" to vedtakfakta },
-            ) { row ->
-                ArenaSakMigrering.ArenaVedtakfaktaMigrering(
-                    kode = row.string("vedtakfaktakode"),
-                    verdi = row.string("vedtakverdi"),
-                    gyldigFra = row.localDate("mod_dato"),
-                )
-            }
-        return select
-    }
-
-    override fun hentSisteVedtakfakta(
-        sakId: Int,
-        kunSisteVedtakfakta: Set<String>,
-    ): List<ArenaSakMigrering.ArenaVedtakfaktaMigrering> {
-        val vedtakfaktaParams = kunSisteVedtakfakta.mapIndexed { index, _ -> ":kunSisteVedtakfakta$index" }
-        val select =
-            select(
-                // language=oracle
-                """
-                SELECT vefa.vedtakfaktakode
-                     , vefa.vedtakverdi
-                     , vefa.mod_dato
-                FROM   vedtak vedt
-                JOIN   vedtakfakta vefa ON vefa.vedtak_id = vedt.vedtak_id
-                WHERE  vedt.sak_id = :sakId
-                AND    vedt.rettighetkode IN ('DAGO','PERM','FISK','LONN')
-                AND    vedt.utfallkode = 'JA'
-                AND    SYSDATE BETWEEN vedt.fra_dato AND NVL( vedt.til_dato, SYSDATE )
-                AND    vedt.vedtaktypekode IN ('O','E','G')
-                AND    vedt.vedtakstatuskode= 'IVERK'
-                AND    vefa.vedtakverdi IS NOT NULL
-                AND    vefa.vedtakfaktakode  IN (${vedtakfaktaParams.joinToString(", ")})
-                """.trimIndent(),
-                mapOf(
-                    "sakId" to sakId,
-                ) + kunSisteVedtakfakta.mapIndexed { index, vedtakfakta -> "kunSisteVedtakfakta$index" to vedtakfakta },
+                mapOf("sakId" to sakId),
             ) { row ->
                 ArenaSakMigrering.ArenaVedtakfaktaMigrering(
                     kode = row.string("vedtakfaktakode"),

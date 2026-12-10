@@ -16,7 +16,6 @@ data class ArenaSakMigrering(
     val initiellTeller: List<ArenaInitiellTellerMigrering>,
     val aktfase: List<ArenaAktfaseMigrering>,
     val sisteVilkaarVurdering: List<ArenaVilkaarMigrering>,
-    val sisteVedtakfakta: List<ArenaVedtakfaktaMigrering>,
     val grunnbelop: List<ArenaSatsMigrering>,
 ) {
     data class ArenaVedtakfaktaMigrering(

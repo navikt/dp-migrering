@@ -11,7 +11,6 @@ import java.time.LocalDateTime
 import javax.sql.DataSource
 
 val kunSisteVilkaar: Set<String> = setOf("VILKAR_1", "VILKAR_2", "VILKAR_3")
-val kunSisteVedtakfakta: Set<String> = setOf("VEDTAK_1", "VEDTAK_2", "VEDTAK_3")
 
 interface ArenaMigreringRepository {
     val dataSource: Lazy<DataSource>
@@ -30,15 +29,7 @@ interface ArenaMigreringRepository {
             )
         }
 
-    fun hentVedtakfakta(
-        sakId: Int,
-        kunSisteVedtakfakta: Set<String>,
-    ): List<ArenaSakMigrering.ArenaVedtakfaktaMigrering>
-
-    fun hentSisteVedtakfakta(
-        sakId: Int,
-        kunSisteVedtakfakta: Set<String>,
-    ): List<ArenaSakMigrering.ArenaVedtakfaktaMigrering>
+    fun hentVedtakfakta(sakId: Int): List<ArenaSakMigrering.ArenaVedtakfaktaMigrering>
 
     fun hentVilkaarvurdering(
         sakId: Int,
@@ -66,7 +57,7 @@ interface ArenaMigreringRepository {
     ): ArenaSakMigrering =
         ArenaSakMigrering(
             vilkaarsVurderinger = hentVilkaarvurdering(sakId, kunSisteVilkaar),
-            vedtakfakta = hentVedtakfakta(sakId, kunSisteVedtakfakta),
+            vedtakfakta = hentVedtakfakta(sakId),
             personopplysninger = hentPersonInfo(sakId),
             personFodselsdatoMigrering = hentFodselsdatoPerson(sakId),
             tidsbegrensetVedtak = emptyList(),
@@ -76,7 +67,6 @@ interface ArenaMigreringRepository {
             gjenstaendeTeller = hentGjenstaendeTeller(sakId),
             initiellTeller = hentInitiellTeller(sakId),
             aktfase = hentAktfase(sakId),
-            sisteVedtakfakta = hentSisteVedtakfakta(sakId, kunSisteVedtakfakta),
             sisteVilkaarVurdering = hentSisteVilkaarvurdering(sakId, kunSisteVilkaar),
             grunnbelop = hentGrunnbelop(migreringTidspunkt),
         )
