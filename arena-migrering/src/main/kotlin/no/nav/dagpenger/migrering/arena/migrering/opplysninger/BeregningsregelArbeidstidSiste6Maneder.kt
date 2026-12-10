@@ -15,6 +15,10 @@ class BeregningsregelArbeidstidSiste6Maneder : BoolskOpplysningProdusent {
     override suspend fun produser(kontekst: MigreringsKontekst): Opplysning<Boolean> {
         val fakta = kontekst.sakTilMigrering.vedtakfakta.firstOrNull { fakta -> fakta.kode == "ARBTREGKOD" }
 
+        if (fakta == null) {
+            vedManglendeOpplysning()
+        }
+
         return Opplysning(
             navn = opplysningsNavn,
             verdi = verdi(fakta?.verdi),

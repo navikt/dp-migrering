@@ -22,6 +22,10 @@ class BruktBeregningsregel : TekstOpplysningProdusent {
     override suspend fun produser(kontekst: MigreringsKontekst): Opplysning<String> {
         val fakta = kontekst.sakTilMigrering.vedtakfakta.firstOrNull { fakta -> fakta.kode == "BERREGEL" }
 
+        if (fakta == null) {
+            vedManglendeOpplysning()
+        }
+
         return Opplysning(
             navn = opplysningsNavn,
             verdi = fakta?.verdi,

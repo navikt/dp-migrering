@@ -20,6 +20,11 @@ class Grunnbelop : PengeOpplysningProdusent {
 
     override suspend fun produser(kontekst: MigreringsKontekst): Opplysning<BigDecimal> {
         val grunnbelop = kontekst.sakTilMigrering.grunnbelop.firstOrNull { grunnbelop -> grunnbelop.kode == "GRUNNBELOP" }
+
+        if (grunnbelop == null) {
+            vedManglendeOpplysning()
+        }
+
         return Opplysning(
             navn = opplysningsNavn,
             verdi = grunnbelop?.verdi?.toBigDecimal(),

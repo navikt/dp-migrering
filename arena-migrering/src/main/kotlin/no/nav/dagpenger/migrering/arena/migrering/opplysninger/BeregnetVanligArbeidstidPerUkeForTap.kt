@@ -13,6 +13,11 @@ class BeregnetVanligArbeidstidPerUkeForTap : DesimaltallsOpplysningProdusent {
 
     override suspend fun produser(kontekst: MigreringsKontekst): Opplysning<Double> {
         val fakta = kontekst.sakTilMigrering.vedtakfakta.firstOrNull { fakta -> fakta.kode == "FASTARBTID" }
+
+        if (fakta == null) {
+            vedManglendeOpplysning()
+        }
+
         return Opplysning(
             navn = opplysningsNavn,
             verdi = fakta?.verdi?.toDouble(),

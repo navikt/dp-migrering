@@ -13,6 +13,11 @@ class DagsatsMedBarnetilleggEtterSamordningOg90Regel : PengeOpplysningProdusent 
 
     override suspend fun produser(kontekst: MigreringsKontekst): Opplysning<BigDecimal> {
         val vedtakfakta = kontekst.sakTilMigrering.vedtakfakta.firstOrNull { vedtakfakta -> vedtakfakta.kode == "DAGS" }
+
+        if (vedtakfakta == null) {
+            vedManglendeOpplysning()
+        }
+
         return Opplysning(
             navn = opplysningsNavn,
             verdi = vedtakfakta?.verdi?.toBigDecimal(),

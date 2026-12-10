@@ -16,6 +16,10 @@ class ForskutterteLonnsgarantimidlerIFormAvDagpenger : BoolskOpplysningProdusent
             kontekst.sakTilMigrering.rettighetstype
                 .firstOrNull { rettighetstype -> rettighetstype.kode == "RETTIGHETKODE" && rettighetstype.verdi == "LONN" }
 
+        if (opplysning == null) {
+            vedManglendeOpplysning()
+        }
+
         val gyldigFra =
             kontekst.sakTilMigrering.rettighetstype
                 .firstOrNull { rettighetstype -> rettighetstype.kode == "RETTIGHETKODE" }

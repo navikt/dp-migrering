@@ -16,6 +16,11 @@ class SisteAvsluttendeKalenderManed : DatoOpplysningProdusent {
 
     override suspend fun produser(kontekst: MigreringsKontekst): Opplysning<LocalDate> {
         val vedtakfakta = kontekst.sakTilMigrering.vedtakfakta.firstOrNull { vedtakfakta -> vedtakfakta.kode == "INTP1SLUTT" }
+
+        if (vedtakfakta == null) {
+            vedManglendeOpplysning()
+        }
+
         return Opplysning(
             navn = opplysningsNavn,
             verdi = verdi(vedtakfakta?.verdi),

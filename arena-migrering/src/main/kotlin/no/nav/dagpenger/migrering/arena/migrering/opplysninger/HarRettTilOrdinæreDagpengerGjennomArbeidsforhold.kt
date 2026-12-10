@@ -17,6 +17,10 @@ class HarRettTilOrdinæreDagpengerGjennomArbeidsforhold : BoolskOpplysningProdus
             kontekst.sakTilMigrering.rettighetstype
                 .firstOrNull { rettighetstype -> rettighetstype.kode == "RETTIGHETKODE" && rettighetstype.verdi == "DAGO" }
 
+        if (opplysning == null) {
+            vedManglendeOpplysning()
+        }
+
         val gyldigFra =
             kontekst.sakTilMigrering.rettighetstype
                 .firstOrNull { rettighetstype -> rettighetstype.kode == "RETTIGHETKODE" }
