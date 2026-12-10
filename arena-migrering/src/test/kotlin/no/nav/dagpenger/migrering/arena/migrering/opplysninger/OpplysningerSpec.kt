@@ -87,7 +87,7 @@ class OpplysningerSpec :
                     PengeVerdiDTO(BigDecimal("1234.56")),
                     BigDecimal("1234.56"),
                 ),
-                Triple(BruktBeregningsregel(), TekstVerdiDTO("beregningsregel"), "beregningsregel"),
+                Triple(BruktBeregningsregel(), TekstVerdiDTO("beregningsregel", datatype = DataTypeDTO.TEKST), "beregningsregel"),
             )
 
         konverteringer.forEach { (produsent, dto, forventetVerdi) ->
