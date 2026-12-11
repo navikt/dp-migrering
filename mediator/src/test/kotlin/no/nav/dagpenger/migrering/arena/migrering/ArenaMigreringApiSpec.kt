@@ -30,6 +30,7 @@ import no.nav.dagpenger.migrering.arena.migrering.opplysninger.Opplysninger.prod
 import no.nav.dagpenger.migrering.konfigurasjon.Feature
 import no.nav.dagpenger.migrering.konfigurasjon.skruAvFeatures
 import no.nav.dagpenger.migrering.konfigurasjon.skruPåFeature
+import no.nav.dagpenger.migrering.objectMapper
 import java.net.URI
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -453,23 +454,26 @@ class ArenaMigreringApiSpec :
                 val stPeter = mockk<StPeterPlugin>()
                 val migrering = sseMigrering()
                 val cursor = lastEventId?.toLong() ?: 0L
-                every { mediator.hentMigrering(migrering.migreringId) } returns migrering
-                every { mediator.hentOppdateringer(migrering.migreringId, cursor, 1) } returns
-                    listOf(
-                        MigreringHendelse(
-                            id = 8,
-                            migreringId = migrering.migreringId,
-                            meldingId = UUID.randomUUID(),
-                            sakId = migrering.sakId,
-                            initiertAv = migrering.initiertAv,
-                            hendelse = "migrering_startet",
-                            data = """{"status":"startet"}""",
-                            opprinnelse = "Intern",
-                            tidspunkt = migrering.opprettet,
-                            ident = migrering.ident,
-                        ),
+                val startet =
+                    MigreringHendelse(
+                        id = 8,
+                        migreringId = migrering.migreringId,
+                        meldingId = UUID.randomUUID(),
+                        sakId = migrering.sakId,
+                        initiertAv = migrering.initiertAv,
+                        hendelse = "migrering_startet",
+                        data = """{"status":"startet"}""",
+                        opprinnelse = "Intern",
+                        tidspunkt = migrering.opprettet,
+                        ident = migrering.ident,
                     )
-                every { mediator.hentOppdateringer(migrering.migreringId, 8, 1) } returns emptyList()
+                val statusEndret =
+                    startet.copy(id = 9, hendelse = "migrering_status_endret", data = """{"status":"BEKREFTET"}""")
+                every { mediator.hentMigrering(migrering.migreringId) } returns migrering
+                every { mediator.hentOppdateringer(migrering.migreringId, cursor, 1) } returns listOf(startet)
+                every { mediator.hentOppdateringer(migrering.migreringId, 8, 1) } returnsMany
+                    listOf(emptyList(), listOf(statusEndret))
+                every { mediator.hentOppdateringer(migrering.migreringId, 9, 1) } returns emptyList()
                 coEvery { stPeter.vedTilgangTilPerson(any(), any(), any(), any()) } coAnswers {
                     @Suppress("UNCHECKED_CAST")
                     (invocation.args[3] as suspend () -> Unit).invoke()
@@ -491,14 +495,16 @@ class ArenaMigreringApiSpec :
                             }.execute { response ->
                                 response.status shouldBe HttpStatusCode.OK
                                 val channel = response.bodyAsChannel()
-                                val lines = mutableListOf<String>()
-                                while (true) {
-                                    val line = channel.readUTF8Line() ?: break
-                                    if (line.isEmpty()) break
-                                    lines.add(line)
-                                }
-                                lines[0] shouldBe "event: message"
-                                lines[2] shouldBe "id: 8"
+                                channel.readUTF8Line() shouldBe "event: message"
+                                channel.readUTF8Line()?.startsWith("data: ") shouldBe true
+                                channel.readUTF8Line() shouldBe "id: 8"
+                                channel.readUTF8Line() shouldBe ""
+
+                                channel.readUTF8Line() shouldBe "event: migrering_status_endret"
+                                val data = checkNotNull(channel.readUTF8Line()).removePrefix("data: ")
+                                objectMapper.readTree(data).get("status") shouldBe objectMapper.readTree(""""BEKREFTET"""")
+                                channel.readUTF8Line() shouldBe "id: 9"
+                                channel.readUTF8Line() shouldBe ""
                                 channel.cancel(null)
                             }
                     }

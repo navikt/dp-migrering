@@ -116,6 +116,31 @@ class MigreringRepositoryPostgresSpec :
             hentetMigrering.status shouldBe migrering.status
         }
 
+        "lagrer én SSE-hendelse per statusendring for riktig migrering" {
+            val migrering = nyMigrering()
+            val annenMigrering = nyMigrering()
+            repository.lagreMigrering(migrering)
+            repository.lagreMigrering(annenMigrering)
+
+            repository.oppdatereMigreringStatus(migrering.migreringId, Migrering.Status.Startet)
+            repository.migreringHendelser(migrering.migreringId) shouldBe emptyList()
+
+            repository.oppdatereMigreringStatus(migrering.migreringId, Migrering.Status.Bekreftet)
+            repository.oppdatereMigreringStatus(migrering.migreringId, Migrering.Status.Bekreftet)
+            repository.hentMigrering(migrering.migreringId)?.status shouldBe Migrering.Status.Bekreftet
+            val bekreftet = repository.migreringHendelser(migrering.migreringId).single()
+            bekreftet.hendelse shouldBe "migrering_status_endret"
+            objectMapper.readTree(bekreftet.data) shouldBe objectMapper.readTree("""{"status":"BEKREFTET"}""")
+
+            repository.oppdatereMigreringStatus(migrering.migreringId, Migrering.Status.Avbrutt)
+            repository.hentMigrering(migrering.migreringId)?.status shouldBe Migrering.Status.Avbrutt
+
+            val avbrutt = repository.migreringHendelser(migrering.migreringId, lastEventId = bekreftet.id).single()
+            avbrutt.hendelse shouldBe "migrering_status_endret"
+            objectMapper.readTree(avbrutt.data) shouldBe objectMapper.readTree("""{"status":"AVBRUTT"}""")
+            repository.migreringHendelser(annenMigrering.migreringId) shouldBe emptyList()
+        }
+
         "lagrer opplysninger som JSONB med migreringsstatus" {
             val migrering = nyMigrering()
             repository.lagreMigrering(migrering)

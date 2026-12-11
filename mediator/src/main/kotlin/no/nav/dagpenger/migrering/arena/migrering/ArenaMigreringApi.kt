@@ -147,16 +147,21 @@ internal fun Application.arenaMigreringApi(
                                         migreringMediator
                                             .hentOppdateringer(migreringId, lastEventId, limit = 1)
                                             .map {
+                                                val statusEndret = it.hendelse == MIGRERING_STATUS_ENDRET
                                                 SseInnslag(
                                                     id = it.id,
+                                                    event = if (statusEndret) MIGRERING_STATUS_ENDRET else "message",
                                                     data =
                                                         objectMapper.writeValueAsString(
-                                                            mapOf(
-                                                                "id" to it.id,
-                                                                "hendelse" to it.hendelse,
-                                                                "tidspunkt" to it.tidspunkt,
-                                                                "opprinnelse" to it.opprinnelse,
-                                                            ),
+                                                            buildMap {
+                                                                put("id", it.id)
+                                                                put("hendelse", it.hendelse)
+                                                                put("tidspunkt", it.tidspunkt)
+                                                                put("opprinnelse", it.opprinnelse)
+                                                                if (statusEndret) {
+                                                                    put("status", objectMapper.readTree(it.data).required("status"))
+                                                                }
+                                                            },
                                                         ),
                                                 )
                                             }

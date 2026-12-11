@@ -14,6 +14,8 @@ import java.time.LocalDateTime
 import java.util.UUID
 import kotlin.reflect.KClass
 
+internal const val MIGRERING_STATUS_ENDRET = "migrering_status_endret"
+
 class MigreringRepositoryPostgres(
     val databaseSession: DatabaseSession,
 ) : MigreringRepository {
@@ -207,14 +209,24 @@ class MigreringRepositoryPostgres(
                         //language=postgresql
                         statement =
                             """
-                            UPDATE migrering
-                            SET status = :status
-                            WHERE migrering_id = :migrering_id
+                            WITH endret AS (
+                                UPDATE migrering
+                                SET status = :status
+                                WHERE migrering_id = :migrering_id
+                                  AND COALESCE(status, 'Ukjent') <> :status
+                                RETURNING migrering_id, ident, status
+                            )
+                            INSERT INTO migrering_hendelse
+                                (migrering_id, ident, melding_id, hendelse, data, tidspunkt, opprinnelse)
+                            SELECT migrering_id, ident, gen_random_uuid(), :hendelse,
+                                   jsonb_build_object('status', upper(status)), CURRENT_TIMESTAMP, 'Intern'
+                            FROM endret
                             """.trimIndent(),
                         paramMap =
                             mapOf(
                                 "migrering_id" to migreringId,
                                 "status" to status.name,
+                                "hendelse" to MIGRERING_STATUS_ENDRET,
                             ),
                     ).asUpdate,
             )

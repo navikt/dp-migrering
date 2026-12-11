@@ -89,8 +89,11 @@ paths:
       summary: Strømmer lagrede hendelser for én migrering
       description: |
         Krever saksbehandlergruppe og tilgang til personen i StPeter.
-        Hendelser sendes i stigende database-ID med hendelsesnavnet som `event`,
-        database-ID som `id` og lagret hendelses-JSON som `data`.
+        Hendelser sendes i stigende database-ID. `id` er database-ID-en, og `data`
+        inneholder `id`, `hendelse`, `tidspunkt` og `opprinnelse`.
+        Ved en lagret statusendring sender strømmen `event: migrering_status_endret`
+        og legger den nye `status`-verdien i `data`. Andre lagrede hendelser
+        sendes som `event: message`.
         Uten cursor sendes historikken fra starten. Ved gjenoppkobling sendes bare
         hendelser med ID større enn cursor. `Last-Event-ID` har forrang over `since`.
         Strømmen sender `event: ping` med `data: {}` etter 20 sekunder uten hendelser.
@@ -131,8 +134,8 @@ paths:
               schema:
                 type: string
               example: |
-                event: migrering_startet
-                data: {"id": 42, "hendelse": "migrering_startet", "tidspunkt": "2024-06-05T12:34:56Z", "opprinnelse": "Intern"}
+                event: migrering_status_endret
+                data: {"id": 42, "hendelse": "migrering_status_endret", "tidspunkt": "2024-06-05T12:34:56", "opprinnelse": "Intern", "status": "BEKREFTET"}
                 id: 42
         "400":
           description: Ugyldig migreringId eller cursor
