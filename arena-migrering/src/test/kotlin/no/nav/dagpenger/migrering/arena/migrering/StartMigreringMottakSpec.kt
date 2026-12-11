@@ -40,6 +40,15 @@ class StartMigreringMottakSpec :
             skruAvFeatures()
         }
 
+        "skal bruke antall som radgrense og ikke som saksfilter" {
+            val test = StartMigreringTest()
+            every { test.arenaMigreringRepository.hentMigreringsutvalg(sakId = null, antall = 10) } returns emptyList()
+
+            test.mediator.hentMigreringsutvalg(antall = 10) shouldBe emptyList<ArenaMigreringsutvalg>()
+
+            verify(exactly = 1) { test.arenaMigreringRepository.hentMigreringsutvalg(sakId = null, antall = 10) }
+        }
+
         "skal starte migrering" {
             runTest {
                 val rapid = spyk(TestRapid())

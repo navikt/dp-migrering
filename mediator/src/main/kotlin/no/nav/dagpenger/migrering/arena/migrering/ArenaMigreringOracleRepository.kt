@@ -464,8 +464,15 @@ class ArenaMigreringOracleRepository(
     override fun hentMigreringsutvalg(
         sakId: Int?,
         antall: Int?,
-    ): List<ArenaMigreringsutvalg> =
-        select(
+    ): List<ArenaMigreringsutvalg> {
+        val sakFilter = if (sakId != null) "AND sak.sak_id = :sakId" else ""
+        val parametere =
+            buildMap {
+                if (sakId != null) put("sakId", sakId)
+                put("antall", antall ?: 50_000)
+            }
+
+        return select(
             // language=oracle
             """
             SELECT sak.sak_id
@@ -475,8 +482,8 @@ class ArenaMigreringOracleRepository(
             JOIN   person pers ON pers.person_id = vedt.person_id
             JOIN   meldekort meko ON meko.person_id = pers.person_id
             JOIN   meldekortperiode mepe ON mepe.aar = meko.aar AND mepe.periodekode = meko.periodekode
-            WHERE  sak.sak_id = NVL(:sakId, sak.sak_id)
-            AND    sak.sakskode = 'DAGP'
+            WHERE  sak.sakskode = 'DAGP'
+            $sakFilter
             AND    sak.sakstatuskode = 'AKTIV'
             AND    pers.formidlingsgruppekode = 'ARBS'      -- 1
             AND    pers.status_dnr = 'N'                    -- 9
@@ -597,13 +604,14 @@ class ArenaMigreringOracleRepository(
                      JOIN   vedtakfakta esam ON esam.vedtak_id = vedt3.vedtak_id AND esam.vedtakverdi = 'UKES'
                      AND    fsam.vedtakverdi != esam.vedtakverdi
                    )
-            AND    ROWNUM <= NVL(:antall, 50000)                
+            AND    ROWNUM <= :antall
             """.trimIndent(),
-            mapOf("sakId" to sakId, "antall" to antall),
+            parametere,
         ) { row ->
             ArenaMigreringsutvalg(
                 sakId = row.int("sak_id"),
                 migreringsDato = row.localDate("migrering_dato"),
             )
         }
+    }
 }

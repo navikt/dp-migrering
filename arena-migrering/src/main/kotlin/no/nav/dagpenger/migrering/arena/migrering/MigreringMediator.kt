@@ -507,7 +507,7 @@ class MigreringMediator(
 
     fun hentMigreringerForSak(sakId: Int): List<Migrering> = migreringRepository.hentMigreringerForSak(sakId)
 
-    fun hentMigreringsutvalg(antall: Int): List<ArenaMigreringsutvalg> = arenaMigreringRepository.hentMigreringsutvalg(antall)
+    fun hentMigreringsutvalg(antall: Int): List<ArenaMigreringsutvalg> = arenaMigreringRepository.hentMigreringsutvalg(antall = antall)
 
     fun hentMigreringsutvalgForSak(sakId: Int): ArenaMigreringsutvalg? =
         arenaMigreringRepository.hentMigreringsutvalg(sakId = sakId).firstOrNull()
