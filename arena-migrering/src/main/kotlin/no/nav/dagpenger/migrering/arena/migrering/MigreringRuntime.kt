@@ -5,6 +5,7 @@ import kotlinx.coroutines.CoroutineScope
 import no.nav.dagpenger.migrering.arena.migrering.mottak.BehandlingOpprettetMottak
 import no.nav.dagpenger.migrering.arena.migrering.mottak.ForslagTilBehandlingsresultatMottak
 import no.nav.dagpenger.migrering.arena.migrering.mottak.MigreringAvbruttMottak
+import no.nav.dagpenger.migrering.arena.migrering.mottak.MigreringBekreftetMottak
 import no.nav.dagpenger.migrering.arena.migrering.mottak.MigreringManglendeOpplysningerMottak
 import no.nav.dagpenger.migrering.arena.migrering.mottak.MigreringOpplysningerMottak
 import no.nav.dagpenger.migrering.arena.migrering.mottak.MigreringSimuleringKontrollResultatMottak
@@ -56,6 +57,10 @@ class MigreringRuntime(
             migreringMediator = migreringMediator,
         )
         MigreringOpplysningerMottak(
+            rapidsConnection = rapid,
+            migreringMediator = migreringMediator,
+        )
+        MigreringBekreftetMottak(
             rapidsConnection = rapid,
             migreringMediator = migreringMediator,
         )
