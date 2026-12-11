@@ -55,7 +55,6 @@ import no.nav.dagpenger.migrering.arena.migrering.opplysninger.Opplysninger.akti
 import no.nav.dagpenger.migrering.arena.migrering.opplysninger.verdier.BarnListe
 import no.nav.dagpenger.migrering.arena.migrering.opplysninger.verdier.tilInntekt
 import no.nav.dagpenger.migrering.objectMapper
-import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.UUID
 
@@ -76,8 +75,12 @@ class MigreringMediator(
         sakId: Int,
         initiertAv: String,
         simulering: Boolean,
-        migreringsTidspunkt: LocalDate,
     ): Migrering {
+        val migreringsTidspunkt =
+            (
+                hentMigreringsutvalgForSak(sakId)
+                    ?: throw IllegalStateException("Sak $sakId kan ikke migreres.")
+            ).migreringsDato
         val migrering =
             Migrering(
                 sakId = sakId,

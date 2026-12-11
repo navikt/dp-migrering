@@ -66,7 +66,6 @@ class ArenaMigreringApiSpec :
                         sakId = migrering.sakId,
                         initiertAv = migrering.initiertAv,
                         simulering = simulering,
-                        migreringsTidspunkt = migrering.migreringTidspunkt,
                     )
                 } returns migrering
 
@@ -100,7 +99,6 @@ class ArenaMigreringApiSpec :
                         sakId = migrering.sakId,
                         initiertAv = migrering.initiertAv,
                         simulering = simulering,
-                        migreringsTidspunkt = migrering.migreringTidspunkt,
                     )
                 }
             }

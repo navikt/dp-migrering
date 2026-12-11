@@ -214,6 +214,13 @@ private class StartMigreringTest(
 
     init {
         every { arenaMigreringRepository.hentIdentForSak(12345) } returns "testident"
+        every { arenaMigreringRepository.hentMigreringsutvalg(any(), any()) } returns
+            listOf(
+                ArenaMigreringsutvalg(
+                    sakId = 12345,
+                    migreringsDato = LocalDate.now(),
+                ),
+            )
 
         coEvery { arenaMigreringRepository.hentSakTilMigrering(12345, any()) } returns sak
         every { repository.lagreMigrering(any()) } just Runs
@@ -243,7 +250,6 @@ private class StartMigreringTest(
             sakId = migrering.sakId,
             initiertAv = migrering.initiertAv,
             simulering = migrering.simulering,
-            migreringsTidspunkt = migrering.migreringTidspunkt,
         )
 
     fun sendTestMigreringStartet() =

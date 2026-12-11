@@ -63,7 +63,6 @@ internal fun Application.arenaMigreringApi(
                             sakId = sakId,
                             initiertAv = call.oidcToken().navIdent(),
                             simulering = startMigreringRequest.simulering,
-                            migreringsTidspunkt = startMigreringRequest.migreringsTidspunkt,
                         )
                     call.respond(
                         HttpStatusCode.Created,
