@@ -3,7 +3,6 @@
 package no.nav.dagpenger.migrering.arena.migrering
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import kotliquery.Parameter
 import no.nav.dagpenger.inntekt.v1.Inntekt
 import no.nav.dagpenger.migrering.arena.migrering.opplysninger.verdier.InntektV1
 import no.nav.dagpenger.migrering.objectMapper
@@ -600,7 +599,7 @@ class ArenaMigreringOracleRepository(
                    )
             AND    ROWNUM <= NVL(:antall, 50000)                
             """.trimIndent(),
-            mapOf("sakId" to Parameter(sakId, Int::class.java), "antall" to Parameter(antall, Int::class.java)),
+            mapOf("sakId" to sakId, "antall" to antall),
         ) { row ->
             ArenaMigreringsutvalg(
                 sakId = row.int("sak_id"),
