@@ -7,10 +7,8 @@ import kotliquery.Parameter
 import no.nav.dagpenger.inntekt.v1.Inntekt
 import no.nav.dagpenger.migrering.arena.migrering.opplysninger.verdier.InntektV1
 import no.nav.dagpenger.migrering.objectMapper
-import java.time.LocalDate
 import java.time.LocalDateTime
 import javax.sql.DataSource
-import kotlin.collections.mapOf
 
 class ArenaMigreringOracleRepository(
     override val dataSource: Lazy<DataSource>,
@@ -19,11 +17,6 @@ class ArenaMigreringOracleRepository(
     companion object {
         private val logger = KotlinLogging.logger {}
     }
-
-    data class ArenaMigreringsutvalg(
-        val sakId: Int?,
-        val migreringsDato: LocalDate?,
-    )
 
     override fun hentVedtakfakta(sakId: Int): List<ArenaSakMigrering.ArenaVedtakfaktaMigrering> {
         val select =
@@ -469,7 +462,7 @@ class ArenaMigreringOracleRepository(
             )
         }
 
-    fun hentMigreringsutvalg(
+    override fun hentMigreringsutvalg(
         sakId: Int?,
         antall: Int?,
     ): List<ArenaMigreringsutvalg> =

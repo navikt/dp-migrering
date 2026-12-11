@@ -265,6 +265,75 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/HttpProblem"
+
+  /arena/migrering/sak/{sakId}/utvalg:
+    get:
+      summary: Sjekker om en sak kan migreres.
+      description: |
+        Sjekker om en sak kan migreres, og returnerer migreringstidspunkt.
+      tags:
+        - Arena migrering
+      security:
+        - azureAd: [ ]
+      parameters:
+        - name: sakId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Utvalget ble funnet
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MigreringsutvalgResponse"
+        "401":
+          description: Manglende eller ugyldig autentisering
+        "403":
+          description: Ingen tilgang til personen
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/HttpProblem"
+
+  /arena/migrering/sak/utvalg:
+    get:
+      summary: Henter saker som kan migreres.
+      description: |
+        Henter saker som kan migreres.
+      tags:
+        - Arena migrering
+      security:
+        - azureAd: [ ]
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            default: 100
+      responses:
+        "200":
+          description: Migreringsutvalget ble funnet
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MigreringsutvalgResponse"
+        "401":
+          description: Manglende eller ugyldig autentisering
+        "403":
+          description: Ingen tilgang til personen
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/HttpProblem"
   /arena/migrering/opplysning-produsent:
     get:
       summary: Henter all opplysningsprodusenter.
@@ -806,6 +875,20 @@ components:
         - initiertAv
         - ident
         - simulering
+
+    MigreringsutvalgResponse:
+      type: object
+      properties:
+        sakId:
+          type: integer
+        kanMigreres:
+          type: boolean
+        migreringsTidspunkt:
+          type: string
+          format: date
+      required:
+        - sakId
+        - kanMigreres
 
     OpplysningProdusentResponse:
       type: object

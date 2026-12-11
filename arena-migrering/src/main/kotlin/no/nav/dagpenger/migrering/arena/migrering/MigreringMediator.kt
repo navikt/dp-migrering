@@ -503,6 +503,11 @@ class MigreringMediator(
     fun hentMigreringMelding(meldingId: UUID): Pair<String, JsonMessage>? = migreringRepository.hentMigreringMelding(meldingId)
 
     fun hentMigreringerForSak(sakId: Int): List<Migrering> = migreringRepository.hentMigreringerForSak(sakId)
+
+    fun hentMigreringsutvalg(antall: Int): List<ArenaMigreringsutvalg> = arenaMigreringRepository.hentMigreringsutvalg(antall)
+
+    fun hentMigreringsutvalgForSak(sakId: Int): ArenaMigreringsutvalg? =
+        arenaMigreringRepository.hentMigreringsutvalg(sakId = sakId).firstOrNull()
 }
 
 internal fun OpplysningsverdiDTO.tilRespons(): TypetOpplysningVerdi = objectMapper.convertValue(this, TypetOpplysningVerdi::class.java)

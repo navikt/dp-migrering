@@ -17,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import no.dagpenger.stpeter.plugin.StPeterPlugin
 import no.dagpenger.stpeter.plugin.objectMapper
+import no.nav.dagpenger.arena.migrering.api.models.MigreringsutvalgResponse
 import no.nav.dagpenger.arena.migrering.api.models.OpplysningProdusentResponse
 import no.nav.dagpenger.arena.migrering.api.models.StartMigreringRequest
 import no.nav.dagpenger.arena.migrering.api.models.StartMigreringResponse
@@ -265,7 +266,43 @@ internal fun Application.arenaMigreringApi(
                     }
                 }
 
-                get("opplysning-produsent") {
+                get("/sak/{sakId}/utvalg") {
+                    val sakId = call.parameters["sakId"]?.toInt() ?: throw BadRequestException("SakId mangler")
+
+                    val migreringsutvalg =
+                        withContext(Dispatchers.IO) {
+                            migreringMediator.hentMigreringsutvalgForSak(sakId)
+                        }
+
+                    call.respond(
+                        HttpStatusCode.OK,
+                        MigreringsutvalgResponse(
+                            sakId = sakId,
+                            kanMigreres = migreringsutvalg != null,
+                            migreringsTidspunkt = migreringsutvalg?.migreringsDato,
+                        ),
+                    )
+                }
+
+                get("/sak/utvalg") {
+                    val antall = call.request.queryParameters["limit"]?.toIntOrNull() ?: 100
+                    withContext(Dispatchers.IO) {
+                        migreringMediator.hentMigreringsutvalg(antall)
+                    }.let { migreringsutvalg ->
+                        call.respond(
+                            HttpStatusCode.OK,
+                            migreringsutvalg.map {
+                                MigreringsutvalgResponse(
+                                    sakId = it.sakId,
+                                    kanMigreres = true,
+                                    migreringsTidspunkt = it.migreringsDato,
+                                )
+                            },
+                        )
+                    }
+                }
+
+                get("/opplysning-produsent") {
                     call.respond(
                         HttpStatusCode.OK,
                         produsenter.map {

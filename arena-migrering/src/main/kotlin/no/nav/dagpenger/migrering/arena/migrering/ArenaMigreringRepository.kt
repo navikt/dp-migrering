@@ -80,4 +80,9 @@ interface ArenaMigreringRepository {
     fun hentAktfase(sakId: Int): List<ArenaSakMigrering.ArenaAktfaseMigrering>
 
     fun hentGrunnbelop(migreringTidspunkt: LocalDateTime): List<ArenaSakMigrering.ArenaSatsMigrering>
+
+    fun hentMigreringsutvalg(
+        sakId: Int? = null,
+        antall: Int? = null,
+    ): List<ArenaMigreringsutvalg>
 }
