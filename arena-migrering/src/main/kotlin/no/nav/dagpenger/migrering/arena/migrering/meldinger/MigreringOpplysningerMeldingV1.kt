@@ -42,7 +42,7 @@ internal data class MigreringOpplysningerMeldingV1(
             MigreringOpplysningerMeldingV1(
                 id = UUIDv7.ny(),
                 navn = EVENT_NAME,
-                opprettet = kilde.opprettet,
+                opprettet = LocalDateTime.now(),
                 migreringId = kilde.migreringId,
                 sakId = kilde.sakId,
                 initiertAv = kilde.initiertAv,
