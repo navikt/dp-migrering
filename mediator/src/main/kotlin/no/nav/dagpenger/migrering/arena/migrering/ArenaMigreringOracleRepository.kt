@@ -3,6 +3,7 @@
 package no.nav.dagpenger.migrering.arena.migrering
 
 import io.github.oshai.kotlinlogging.KotlinLogging
+import kotliquery.Parameter
 import no.nav.dagpenger.inntekt.v1.Inntekt
 import no.nav.dagpenger.migrering.arena.migrering.opplysninger.verdier.InntektV1
 import no.nav.dagpenger.migrering.objectMapper
@@ -469,8 +470,8 @@ class ArenaMigreringOracleRepository(
         }
 
     fun hentMigreringsutvalg(
-        sakId: Int,
-        antall: Int,
+        sakId: Int?,
+        antall: Int?,
     ): List<ArenaMigreringsutvalg> =
         select(
             // language=oracle
@@ -581,7 +582,7 @@ class ArenaMigreringOracleRepository(
             AND    NOT EXISTS(                              -- 13
                      SELECT NULL
                      FROM   vedtak
-                     WHERE  person_id = vedt.person_id.
+                     WHERE  person_id = vedt.person_id
                      AND    sak_id = vedt.sak_id
                      AND    rettighetkode IN ('DAGO', 'PERM', 'FISK', 'LONN')
                      AND    vedtak_id != vedt.vedtak_id
@@ -606,7 +607,7 @@ class ArenaMigreringOracleRepository(
                    )
             AND    ROWNUM <= NVL(:antall, 50000)                
             """.trimIndent(),
-            mapOf("sakId" to sakId, "antall" to antall),
+            mapOf("sakId" to Parameter(sakId, Int::class.java), "antall" to Parameter(antall, Int::class.java)),
         ) { row ->
             ArenaMigreringsutvalg(
                 sakId = row.int("sak_id"),

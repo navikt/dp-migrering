@@ -228,6 +228,27 @@ COMMENT ON COLUMN "MELDEGRUPPETYPE"."NIVAA" IS 'Definerer rang for meldegruppety
 COMMENT ON COLUMN "MELDEGRUPPETYPE"."STATUS_VERDILISTE" IS 'Definerer om meldegruppetypen skal vises i lister for valg av meldegruppetype';
 COMMENT ON TABLE "MELDEGRUPPETYPE"  IS 'Liste over lovlige meldegruppetyper. Meldegruppe av høyere rang skal overstyre meldegruppe av lavere rang, dette defineres i kolonnen NIVAA';
 
+
+--------------------------------------------------------
+--  DDL for Table MELDEKORTPERIODE
+--------------------------------------------------------
+CREATE TABLE "MELDEKORTPERIODE"
+(	"AAR" NUMBER(4,0),
+     "PERIODEKODE" VARCHAR2(2),
+     "UKENR_UKE1" NUMBER(2,0),
+     "UKENR_UKE2" NUMBER(2,0),
+     "DATO_FRA" DATE,
+     "DATO_TIL" DATE,
+     CONSTRAINT "MKORTPER_PK" PRIMARY KEY ("AAR", "PERIODEKODE")
+);
+COMMENT ON COLUMN "MELDEKORTPERIODE"."AAR" IS 'År';
+COMMENT ON COLUMN "MELDEKORTPERIODE"."PERIODEKODE" IS 'Periodenummer med ledene null (01-53)';
+COMMENT ON COLUMN "MELDEKORTPERIODE"."UKENR_UKE1" IS 'Ukenr for uke 1 i perioden';
+COMMENT ON COLUMN "MELDEKORTPERIODE"."UKENR_UKE2" IS 'Ukenr for uke 2 i perioden';
+COMMENT ON COLUMN "MELDEKORTPERIODE"."DATO_FRA" IS 'Fra-dato i gyldighetsperiode';
+COMMENT ON COLUMN "MELDEKORTPERIODE"."DATO_TIL" IS 'Til-dato i gyldighetsperiode';
+COMMENT ON TABLE "MELDEKORTPERIODE"  IS 'Definerer periode på to uker som meldekort gjelder for. Både hvilke uker og hvilke datoer som inngår i en periode. Ytterligere egenskaper til perioden finnes i MELDEKORTPERIODEBRUK.';
+
 --------------------------------------------------------
 --  DDL for Table MKSKORTTYPE
 --------------------------------------------------------

@@ -20,7 +20,7 @@ interface ArenaMigreringRepository {
 
     fun <T> select(
         sql: String,
-        params: Map<String, Any> = emptyMap(),
+        params: Map<String, Any?> = emptyMap(),
         extractor: (Row) -> T,
     ): List<T> =
         session { session ->
