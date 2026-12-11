@@ -29,6 +29,6 @@ internal class MigreringStartetMottak(
         melding: MottattMelding<MigreringStartetMeldingV1>,
         context: MessageContext,
     ) {
-        migreringMediator.håndterMigreringStartet(melding, context)
+        migreringMediator.håndterMigreringStartet(melding)
     }
 }

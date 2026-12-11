@@ -795,6 +795,11 @@ components:
           format: date-time
         status:
           type: string
+          enum:
+            - STARTET
+            - BEKREFTET
+            - AVBRUTT
+            - UKJENT
       required:
         - sakId
         - migreringId

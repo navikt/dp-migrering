@@ -80,7 +80,7 @@ class LesMeldingSpec :
             val mediator = mockk<MigreringMediator>()
             MigreringAvbruttMottak(testRapid, mediator)
             val feil = shouldThrow<JacksonException> { objectMapper.readTree("{") }
-            every { mediator.håndterMigreringAvbrutt(any(), any()) } throws feil
+            every { mediator.håndterMigreringAvbrutt(any()) } throws feil
             val melding =
                 MigreringAvbruttMeldingV1.ny(
                     ident = "12345678909",
@@ -95,7 +95,7 @@ class LesMeldingSpec :
             shouldThrow<JacksonException> {
                 testRapid.sendTestMessage(melding.toJson())
             } shouldBe feil
-            verify(exactly = 1) { mediator.håndterMigreringAvbrutt(any(), any()) }
+            verify(exactly = 1) { mediator.håndterMigreringAvbrutt(any()) }
         }
 
         "avviser melding med ukjent datatype uten å kaste" {

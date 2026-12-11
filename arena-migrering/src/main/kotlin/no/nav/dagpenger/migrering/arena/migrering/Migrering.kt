@@ -9,9 +9,17 @@ data class Migrering(
     val migreringId: UUID = UUIDv7.ny(),
     val ident: String,
     val sakId: Int,
+    val behandlingId: UUID? = null,
     val initiertAv: String,
     val opprettet: LocalDateTime = LocalDateTime.now(),
     val migreringTidspunkt: LocalDate,
     val simulering: Boolean = false,
-    val status: String = "Starter",
-)
+    val status: Status = Status.Startet,
+) {
+    enum class Status {
+        Startet,
+        Bekreftet,
+        Avbrutt,
+        Ukjent,
+    }
+}

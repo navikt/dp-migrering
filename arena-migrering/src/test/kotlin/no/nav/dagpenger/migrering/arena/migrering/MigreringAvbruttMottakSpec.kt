@@ -53,6 +53,7 @@ class MigreringAvbruttMottakSpec :
                     any(),
                 )
                 repository.lagreMigreringMelding(any(), any(), any())
+                repository.oppdatereMigreringStatus(any(), any())
             } just Runs
 
             testRapid.sendTestMessage(

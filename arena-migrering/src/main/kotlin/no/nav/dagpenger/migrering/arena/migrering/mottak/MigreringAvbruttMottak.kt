@@ -30,6 +30,6 @@ internal class MigreringAvbruttMottak(
         melding: MottattMelding<MigreringAvbruttMeldingV1>,
         context: MessageContext,
     ) {
-        migreringMediator.håndterMigreringAvbrutt(melding, context)
+        migreringMediator.håndterMigreringAvbrutt(melding)
     }
 }

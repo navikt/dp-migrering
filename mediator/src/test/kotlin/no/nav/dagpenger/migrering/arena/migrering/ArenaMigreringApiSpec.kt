@@ -24,6 +24,7 @@ import no.dagpenger.stpeter.plugin.TilgangAvvistException
 import no.nav.dagpenger.arena.migrering.api.models.MigreringStartetHendelseResponse
 import no.nav.dagpenger.arena.migrering.api.models.OpplysningProdusentResponse
 import no.nav.dagpenger.arena.migrering.api.models.StartMigreringResponse
+import no.nav.dagpenger.arena.migrering.api.models.StartMigreringResponseStatus
 import no.nav.dagpenger.migrering.arena.migrering.TestApplication.withMockAuthServerAndTestApplication
 import no.nav.dagpenger.migrering.arena.migrering.opplysninger.Opplysninger.produsenter
 import no.nav.dagpenger.migrering.konfigurasjon.Feature
@@ -151,7 +152,6 @@ class ArenaMigreringApiSpec :
                     opprettet = LocalDateTime.of(2026, 11, 6, 10, 0),
                     migreringTidspunkt = LocalDate.of(2026, 11, 7),
                     simulering = true,
-                    status = "migrering_startet",
                 )
             every { mediator.hentMigrering(migrering.migreringId) } returns migrering
             coEvery {
@@ -177,7 +177,7 @@ class ArenaMigreringApiSpec :
                 body.simulering shouldBe migrering.simulering
                 body.migreringsTidspunkt shouldBe migrering.migreringTidspunkt
                 body.opprettetTidspunkt shouldBe migrering.opprettet
-                body.status shouldBe migrering.status
+                body.status shouldBe StartMigreringResponseStatus.STARTET
             }
 
             verify(exactly = 1) { mediator.hentMigrering(migrering.migreringId) }

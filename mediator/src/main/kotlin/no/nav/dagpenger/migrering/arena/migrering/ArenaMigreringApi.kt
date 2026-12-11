@@ -20,6 +20,7 @@ import no.dagpenger.stpeter.plugin.objectMapper
 import no.nav.dagpenger.arena.migrering.api.models.OpplysningProdusentResponse
 import no.nav.dagpenger.arena.migrering.api.models.StartMigreringRequest
 import no.nav.dagpenger.arena.migrering.api.models.StartMigreringResponse
+import no.nav.dagpenger.arena.migrering.api.models.StartMigreringResponseStatus
 import no.nav.dagpenger.migrering.api.FeatureNotEnabledException
 import no.nav.dagpenger.migrering.api.oidcToken
 import no.nav.dagpenger.migrering.api.sse.SseInnslag
@@ -106,7 +107,13 @@ internal fun Application.arenaMigreringApi(
                                 ident = migrering.ident,
                                 migreringsTidspunkt = migrering.migreringTidspunkt,
                                 opprettetTidspunkt = migrering.opprettet,
-                                status = migrering.status,
+                                status =
+                                    when (migrering.status) {
+                                        Migrering.Status.Startet -> StartMigreringResponseStatus.STARTET
+                                        Migrering.Status.Bekreftet -> StartMigreringResponseStatus.BEKREFTET
+                                        Migrering.Status.Avbrutt -> StartMigreringResponseStatus.AVBRUTT
+                                        Migrering.Status.Ukjent -> StartMigreringResponseStatus.UKJENT
+                                    },
                             ),
                         )
                     }
@@ -245,7 +252,13 @@ internal fun Application.arenaMigreringApi(
                                     simulering = it.simulering,
                                     migreringsTidspunkt = it.migreringTidspunkt,
                                     opprettetTidspunkt = it.opprettet,
-                                    status = it.status,
+                                    status =
+                                        when (it.status) {
+                                            Migrering.Status.Startet -> StartMigreringResponseStatus.STARTET
+                                            Migrering.Status.Bekreftet -> StartMigreringResponseStatus.BEKREFTET
+                                            Migrering.Status.Avbrutt -> StartMigreringResponseStatus.AVBRUTT
+                                            Migrering.Status.Ukjent -> StartMigreringResponseStatus.UKJENT
+                                        },
                                 )
                             },
                         )

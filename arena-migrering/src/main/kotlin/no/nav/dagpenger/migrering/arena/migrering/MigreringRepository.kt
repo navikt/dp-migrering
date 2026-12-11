@@ -32,6 +32,11 @@ interface MigreringRepository {
         behandlingId: UUID,
     )
 
+    fun oppdatereMigreringStatus(
+        migreringId: UUID,
+        status: Migrering.Status,
+    )
+
     fun hentManglendeOpplysningerForMigrering(
         migreringId: UUID,
         opplysninger: List<UUID>,

@@ -39,7 +39,7 @@ internal data class MigreringAvbruttMeldingV1(
             årsak: Map<String, Any>,
         ) = MigreringAvbruttMeldingV1(
             id = kilde.id,
-            opprettet = kilde.opprettet,
+            opprettet = LocalDateTime.now(),
             ident = kilde.ident,
             migreringId = kilde.migreringId,
             sakId = kilde.sakId,

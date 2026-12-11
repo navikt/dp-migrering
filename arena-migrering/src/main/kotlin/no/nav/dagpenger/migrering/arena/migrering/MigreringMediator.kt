@@ -41,6 +41,7 @@ import no.nav.dagpenger.migrering.arena.migrering.meldinger.BehandlingOpprettetM
 import no.nav.dagpenger.migrering.arena.migrering.meldinger.ForslagTilBehandlingsresultatMeldingV1
 import no.nav.dagpenger.migrering.arena.migrering.meldinger.KafkaMeldingV1
 import no.nav.dagpenger.migrering.arena.migrering.meldinger.MigreringAvbruttMeldingV1
+import no.nav.dagpenger.migrering.arena.migrering.meldinger.MigreringBekreftetMelding
 import no.nav.dagpenger.migrering.arena.migrering.meldinger.MigreringManglendeOpplysningerMeldingV1
 import no.nav.dagpenger.migrering.arena.migrering.meldinger.MigreringOpplysningerMeldingV1
 import no.nav.dagpenger.migrering.arena.migrering.meldinger.MigreringSimuleringKontrollResultatMeldingV1
@@ -159,10 +160,7 @@ class MigreringMediator(
     }
 
     @WithSpan("migrering.opplysninger")
-    internal fun håndterOpplysninger(
-        melding: MottattMelding<MigreringOpplysningerMeldingV1>,
-        context: MessageContext,
-    ) {
+    internal fun håndterOpplysninger(melding: MottattMelding<MigreringOpplysningerMeldingV1>) {
         melding.lagre(
             migreringId = melding.hendelse.migreringId,
             ident = melding.hendelse.ident,
@@ -203,10 +201,7 @@ class MigreringMediator(
     }
 
     @WithSpan("migrering.startet")
-    internal fun håndterMigreringStartet(
-        melding: MottattMelding<MigreringStartetMeldingV1>,
-        context: MessageContext,
-    ) {
+    internal fun håndterMigreringStartet(melding: MottattMelding<MigreringStartetMeldingV1>) {
         melding.lagre(
             migreringId = melding.hendelse.migreringId,
             ident = melding.hendelse.ident,
@@ -216,15 +211,32 @@ class MigreringMediator(
     }
 
     @WithSpan("migrering.avbrutt")
-    internal fun håndterMigreringAvbrutt(
-        melding: MottattMelding<MigreringAvbruttMeldingV1>,
-        context: MessageContext,
-    ) {
+    internal fun håndterMigreringAvbrutt(melding: MottattMelding<MigreringAvbruttMeldingV1>) {
         melding.lagre(
             migreringId = melding.hendelse.migreringId,
             ident = melding.hendelse.ident,
             opprinnelse = KafkaMeldingV1.KafkaMeldingOpprinnelse.Ekstern,
             migreringRepository = migreringRepository,
+        )
+
+        migreringRepository.oppdatereMigreringStatus(
+            migreringId = melding.hendelse.migreringId,
+            status = Migrering.Status.Avbrutt,
+        )
+    }
+
+    @WithSpan("migrering.bekreftet")
+    internal fun håndterMigreringBekreftet(melding: MottattMelding<MigreringBekreftetMelding>) {
+        melding.lagre(
+            migreringId = melding.hendelse.migreringId,
+            ident = melding.hendelse.ident,
+            opprinnelse = KafkaMeldingV1.KafkaMeldingOpprinnelse.Intern,
+            migreringRepository = migreringRepository,
+        )
+
+        migreringRepository.oppdatereMigreringStatus(
+            migreringId = melding.hendelse.migreringId,
+            status = Migrering.Status.Bekreftet,
         )
     }
 
@@ -250,13 +262,32 @@ class MigreringMediator(
     }
 
     @WithSpan("migrering.simulering_kontroll_resultat")
-    internal fun håndterSimuleringKontrollResultat(medling: MottattMelding<MigreringSimuleringKontrollResultatMeldingV1>) {
+    internal fun håndterSimuleringKontrollResultat(
+        medling: MottattMelding<MigreringSimuleringKontrollResultatMeldingV1>,
+        context: MessageContext,
+    ) {
         medling.lagre(
             migreringId = medling.hendelse.migreringId,
             ident = medling.hendelse.ident,
             opprinnelse = KafkaMeldingV1.KafkaMeldingOpprinnelse.Intern,
             migreringRepository = migreringRepository,
         )
+
+        if (medling.hendelse.feilet.isNotEmpty()) {
+            MigreringAvbruttMeldingV1
+                .fra(
+                    medling.hendelse,
+                    mapOf(
+                        "kode" to "SIMULERING_KONTROLL_FEILET",
+                        "beskrivelse" to medling.hendelse.feilet.joinToString { "${it.navn} (${it.uuid})" },
+                    ),
+                ).publiser(context = context)
+        } else {
+            MigreringBekreftetMelding
+                .fra(
+                    kilde = medling.hendelse,
+                ).publiser(context = context)
+        }
     }
 
     @WithSpan("migrering.hent_opplysninger")

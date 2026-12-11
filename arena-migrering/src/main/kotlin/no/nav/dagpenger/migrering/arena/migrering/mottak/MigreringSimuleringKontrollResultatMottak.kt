@@ -37,7 +37,7 @@ internal class MigreringSimuleringKontrollResultatMottak(
         melding: MottattMelding<MigreringSimuleringKontrollResultatMeldingV1>,
         context: MessageContext,
     ) {
-        migreringMediator.håndterSimuleringKontrollResultat(melding)
+        migreringMediator.håndterSimuleringKontrollResultat(melding, context)
     }
 
     override fun onError(

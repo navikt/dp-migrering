@@ -17,8 +17,6 @@ import kotlin.reflect.KClass
 class MigreringRepositoryPostgres(
     val databaseSession: DatabaseSession,
 ) : MigreringRepository {
-//    private fun <R> session(block: (Session) -> R): R = sessionOf(dataSource.value).use(block)
-
     override fun lagreMigrering(message: Migrering) {
         databaseSession.session { session ->
             session.run(
@@ -27,8 +25,8 @@ class MigreringRepositoryPostgres(
                         //language=postgresql
                         statement =
                             """
-                            INSERT INTO migrering (migrering_id, ident, sak_id, initiert_av, simulering)
-                            VALUES (:migrering_id, :ident, :sak_id, :initiert_av, :simulering)
+                            INSERT INTO migrering (migrering_id, ident, sak_id, initiert_av, opprettet, migrering_tidspunkt, status, simulering)
+                            VALUES (:migrering_id, :ident, :sak_id, :initiert_av, :opprettet, :migrering_tidspunkt, :status, :simulering)
                             """.trimIndent(),
                         paramMap =
                             mapOf(
@@ -36,6 +34,9 @@ class MigreringRepositoryPostgres(
                                 "ident" to message.ident,
                                 "sak_id" to message.sakId,
                                 "initiert_av" to message.initiertAv,
+                                "opprettet" to message.opprettet,
+                                "migrering_tidspunkt" to message.migreringTidspunkt,
+                                "status" to message.status.name,
                                 "simulering" to message.simulering,
                             ),
                     ).asUpdate,
@@ -50,24 +51,17 @@ class MigreringRepositoryPostgres(
                     //language=postgresql
                     statement =
                         """
-                                        SELECT m.migrering_id,
-                               m.ident,
-                               m.sak_id,
-                               m.initiert_av,
-                               m.opprettet,
-                               m.migrering_tidspunkt,
-                               h.hendelse AS siste_hendelse,
-                               h.tidspunkt AS siste_hendelse_tidspunkt,
-                               m.simulering
-                        FROM migrering m
-                        LEFT JOIN LATERAL (
-                            SELECT hendelse, tidspunkt
-                            FROM migrering_hendelse
-                            WHERE migrering_id = m.migrering_id
-                            ORDER BY id DESC
-                            LIMIT 1
-                        ) h ON TRUE
-                        WHERE m.migrering_id = :migrering_id
+                        SELECT migrering_id,
+                               ident,
+                               sak_id,
+                               initiert_av,
+                               opprettet,
+                               migrering_tidspunkt,
+                               status,
+                               behandling_id,
+                               simulering
+                        FROM migrering
+                        WHERE migrering_id = :migrering_id
                         """.trimIndent(),
                     paramMap = mapOf("migrering_id" to migreringId),
                 ).map { row ->
@@ -78,7 +72,9 @@ class MigreringRepositoryPostgres(
                         initiertAv = row.string("initiert_av"),
                         opprettet = row.localDateTime("opprettet"),
                         migreringTidspunkt = row.localDate("migrering_tidspunkt"),
-                        status = row.stringOrNull("siste_hendelse") ?: "Ukjent",
+                        status =
+                            row.stringOrNull("status")?.let { Migrering.Status.valueOf(it) }
+                                ?: Migrering.Status.Ukjent,
                         simulering = row.boolean("simulering"),
                     )
                 }.asSingle,
@@ -194,6 +190,31 @@ class MigreringRepositoryPostgres(
                             mapOf(
                                 "migrering_id" to migreringId,
                                 "behandling_id" to behandlingId,
+                            ),
+                    ).asUpdate,
+            )
+        }
+    }
+
+    override fun oppdatereMigreringStatus(
+        migreringId: UUID,
+        status: Migrering.Status,
+    ) {
+        databaseSession.session { session ->
+            session.run(
+                action =
+                    queryOf(
+                        //language=postgresql
+                        statement =
+                            """
+                            UPDATE migrering
+                            SET status = :status
+                            WHERE migrering_id = :migrering_id
+                            """.trimIndent(),
+                        paramMap =
+                            mapOf(
+                                "migrering_id" to migreringId,
+                                "status" to status.name,
                             ),
                     ).asUpdate,
             )
@@ -430,25 +451,16 @@ class MigreringRepositoryPostgres(
                     //language=PostgreSQL
                     statement =
                         """
-                        SELECT m.migrering_id,
-                               m.ident,
-                               m.sak_id,
-                               m.initiert_av,
-                               m.opprettet,
-                               m.migrering_tidspunkt,
-                               h.hendelse AS siste_hendelse,
-                               h.tidspunkt AS siste_hendelse_tidspunkt,
-                               m.simulering
-                        FROM migrering m
-                                 LEFT JOIN LATERAL (
-                            SELECT hendelse, tidspunkt
-                            FROM migrering_hendelse
-                            WHERE migrering_id = m.migrering_id
-                            ORDER BY id DESC
-                            LIMIT 1
-                            ) h ON TRUE
-                        WHERE m.sak_id = :sak_id
-                        ORDER BY m.opprettet DESC
+                        SELECT migrering_id,
+                               ident,
+                               sak_id,
+                               initiert_av,
+                               opprettet,
+                               migrering_tidspunkt,
+                               simulering
+                        FROM migrering
+                        WHERE sak_id = :sak_id
+                        ORDER BY opprettet DESC
                         """.trimIndent(),
                     paramMap = mapOf("sak_id" to sakId),
                 ).map { row ->
@@ -459,7 +471,9 @@ class MigreringRepositoryPostgres(
                         initiertAv = row.string("initiert_av"),
                         opprettet = row.localDateTime("opprettet"),
                         migreringTidspunkt = row.localDate("migrering_tidspunkt"),
-                        status = row.stringOrNull("siste_hendelse") ?: "Ukjent",
+                        status =
+                            row.stringOrNull("status")?.let { Migrering.Status.valueOf(it) }
+                                ?: Migrering.Status.Ukjent,
                         simulering = row.boolean("simulering"),
                     )
                 }.asList,

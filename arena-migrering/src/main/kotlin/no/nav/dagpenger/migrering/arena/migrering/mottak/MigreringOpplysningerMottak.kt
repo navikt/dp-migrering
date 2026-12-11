@@ -30,6 +30,6 @@ internal class MigreringOpplysningerMottak(
         melding: MottattMelding<MigreringOpplysningerMeldingV1>,
         context: MessageContext,
     ) {
-        migreringMediator.håndterOpplysninger(melding, context)
+        migreringMediator.håndterOpplysninger(melding)
     }
 }
