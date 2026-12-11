@@ -277,6 +277,7 @@ internal fun Application.arenaMigreringApi(
                         HttpStatusCode.OK,
                         MigreringsutvalgResponse(
                             sakId = sakId,
+                            personId = migreringsutvalg?.personId,
                             kanMigreres = migreringsutvalg != null,
                             migreringsTidspunkt = migreringsutvalg?.migreringsDato,
                         ),
@@ -293,6 +294,7 @@ internal fun Application.arenaMigreringApi(
                             migreringsutvalg.map {
                                 MigreringsutvalgResponse(
                                     sakId = it.sakId,
+                                    personId = it.personId,
                                     kanMigreres = true,
                                     migreringsTidspunkt = it.migreringsDato,
                                 )

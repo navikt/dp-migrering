@@ -879,6 +879,8 @@ components:
       properties:
         sakId:
           type: integer
+        personId:
+          type: integer
         kanMigreres:
           type: boolean
         migreringsTidspunkt:

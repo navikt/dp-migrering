@@ -227,6 +227,7 @@ private class StartMigreringTest(
             listOf(
                 ArenaMigreringsutvalg(
                     sakId = 12345,
+                    personId = 67890,
                     migreringsDato = LocalDate.now(),
                 ),
             )

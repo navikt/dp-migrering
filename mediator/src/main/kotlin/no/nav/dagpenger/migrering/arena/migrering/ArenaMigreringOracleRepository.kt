@@ -477,6 +477,7 @@ class ArenaMigreringOracleRepository(
             """
             SELECT sak.sak_id
                  , mepe.dato_fra migrering_dato
+                 , pers.person_id
             FROM   sak 
             JOIN   vedtak vedt ON vedt.sak_id = sak.sak_id
             JOIN   person pers ON pers.person_id = vedt.person_id
@@ -610,6 +611,7 @@ class ArenaMigreringOracleRepository(
         ) { row ->
             ArenaMigreringsutvalg(
                 sakId = row.int("sak_id"),
+                personId = row.int("person_id"),
                 migreringsDato = row.localDate("migrering_dato"),
             )
         }
