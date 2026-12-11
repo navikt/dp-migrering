@@ -18,7 +18,6 @@ internal class MigreringBekreftetMottak(
                     "migreringId",
                     "@id",
                     "ident",
-                    "årsak",
                 )
             }
         }
