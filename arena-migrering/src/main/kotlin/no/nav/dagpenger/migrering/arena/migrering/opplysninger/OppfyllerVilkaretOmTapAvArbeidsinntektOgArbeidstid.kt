@@ -3,7 +3,7 @@ package no.nav.dagpenger.migrering.arena.migrering.opplysninger
 import no.nav.dagpenger.migrering.arena.migrering.MigreringsKontekst
 import java.util.UUID
 
-// Arena vet ikke dette 🤪
+// Arena vet ikke dette 🤪, joda vi kan bruke vilkår TAPTARTI50
 class OppfyllerVilkaretOmTapAvArbeidsinntektOgArbeidstid : BoolskOpplysningProdusent {
     override val rolle = OpplysningProdusent.Rolle.Resultat
     override val aktiv: Boolean = false
