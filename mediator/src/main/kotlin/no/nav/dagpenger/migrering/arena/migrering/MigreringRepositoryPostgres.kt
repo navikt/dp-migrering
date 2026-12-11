@@ -457,7 +457,8 @@ class MigreringRepositoryPostgres(
                                initiert_av,
                                opprettet,
                                migrering_tidspunkt,
-                               simulering
+                               simulering,
+                               status
                         FROM migrering
                         WHERE sak_id = :sak_id
                         ORDER BY opprettet DESC

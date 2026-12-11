@@ -113,6 +113,7 @@ class MigreringRepositoryPostgresSpec :
             hentetMigrering.initiertAv shouldBe migrering.initiertAv
             hentetMigrering.opprettet.shouldNotBeNull()
             hentetMigrering.simulering shouldBe migrering.simulering
+            hentetMigrering.status shouldBe migrering.status
         }
 
         "lagrer opplysninger som JSONB med migreringsstatus" {
@@ -571,6 +572,25 @@ class MigreringRepositoryPostgresSpec :
 
             val lagretMelding = repository.hentMigreringMelding(meldingId = melding.id.toUUID())
             lagretMelding?.second?.id?.toUUID() shouldBe melding.id.toUUID()
+        }
+
+        "kan hente migreringer for sak" {
+            val migrering1 = nyMigrering()
+            val migrering2 = nyMigrering().copy(sakId = 54321)
+            repository.lagreMigrering(migrering1)
+            repository.lagreMigrering(migrering2)
+
+            val hentetMigreringerForSak1 = repository.hentMigreringerForSak(migrering1.sakId)
+            hentetMigreringerForSak1.size shouldBe 1
+            hentetMigreringerForSak1.first().migreringId shouldBe migrering1.migreringId
+
+            val hentetMigreringerForSak2 = repository.hentMigreringerForSak(migrering2.sakId)
+            hentetMigreringerForSak2.size shouldBe 1
+            hentetMigreringerForSak2.first().migreringId shouldBe migrering2.migreringId
+            hentetMigreringerForSak2.first().status shouldBe migrering2.status
+
+            val hentetMigreringerForUkjentSak = repository.hentMigreringerForSak(99999)
+            hentetMigreringerForUkjentSak shouldBe emptyList()
         }
     })
 
