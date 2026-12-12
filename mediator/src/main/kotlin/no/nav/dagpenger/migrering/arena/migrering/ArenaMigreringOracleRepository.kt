@@ -615,5 +615,33 @@ class ArenaMigreringOracleRepository(
                 migreringsDato = row.localDate("migrering_dato"),
             )
         }
+        /*
+             1. Registrert som arbeidssøker
+             2. Har ordinære dagpenger
+             3. Siste meldekort er levert og beregnet/utbetalt
+             4. Ikke spesifisert aktivitetsfase
+             5. Har aktivitetsfase Etablering
+             6. Har aktivitetsfase Utdanning
+             7. Har aktivitetsfase EØS opphold
+             8. Har hatt endring i aktivitetsfase
+             9. Har d-nummer
+            10. Er under permittering
+            11. Er under permittering fiskeindustrien
+            12. Har lønnsgaranti
+            13. Har hatt endring i rettighetstype
+            14. Har avsluttende løpende vedtak
+            15. Gjelder verneplikt
+            16. Har hatt flere løpende dagpengesaker
+            17. Har hatt feilutbetaling
+            18. Har eksport av dagpenger
+            19. Har sanksjon
+            20. Er rammet av streik
+            21. Har registrert andre økonomiske ytelser (innenfor og utenfor Folketrygden)
+            22. Har samordnet med andre økonomiske ytelser
+            23. Har barn(etillegg)
+            24. Har levert forrige meldekort for sent
+            25. Har jobbet mer enn 50% på forrige meldekort
+            26. Er ikke norsk statsborger
+         */
     }
 }

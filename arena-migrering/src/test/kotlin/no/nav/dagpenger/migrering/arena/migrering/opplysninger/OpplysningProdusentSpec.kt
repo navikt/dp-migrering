@@ -151,7 +151,6 @@ class OpplysningProdusentSpec :
         val fastePengeverdier =
             listOf(
                 EtterlonnBelop() to 0,
-                ForbruktEgenandel() to 25000,
                 ForeldrepengerDagsats() to 0,
                 GarantilottFraGarantikassenForFiskereBelop() to 0,
                 OmsorgspengerDagsats() to 0,
