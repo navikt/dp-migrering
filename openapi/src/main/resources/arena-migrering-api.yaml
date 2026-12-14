@@ -792,11 +792,13 @@ components:
           migrering_simulering_kontroll_resultat: '#/components/schemas/MigreringSimuleringKontrollResultatHendelseResponse'
           behandling_opprettet: '#/components/schemas/BehandlingOpprettetHendelseResponse'
           forslag_til_behandlingsresultat: '#/components/schemas/ForslagTilBehandlingsresultatHendelseResponse'
-
+          migrering_bekreftet: '#/components/schemas/MigreringBekreftetHendelseResponse'
     MigreringStartetHendelseResponse:
       allOf:
         - $ref: '#/components/schemas/MigreringHendelseResponse'
-
+    MigreringBekreftetHendelseResponse:
+      allOf:
+        - $ref: '#/components/schemas/MigreringHendelseResponse'
     MigreringAvbruttHendelseResponse:
       allOf:
         - $ref: '#/components/schemas/MigreringHendelseResponse'

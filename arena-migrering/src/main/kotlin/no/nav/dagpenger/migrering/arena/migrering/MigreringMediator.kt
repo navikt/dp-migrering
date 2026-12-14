@@ -23,6 +23,7 @@ import no.nav.dagpenger.arena.migrering.api.models.BehandlingOpprettetHendelseRe
 import no.nav.dagpenger.arena.migrering.api.models.ForslagTilBehandlingsresultatHendelseResponse
 import no.nav.dagpenger.arena.migrering.api.models.ManglendeOpplysningResponse
 import no.nav.dagpenger.arena.migrering.api.models.MigreringAvbruttHendelseResponse
+import no.nav.dagpenger.arena.migrering.api.models.MigreringBekreftetHendelseResponse
 import no.nav.dagpenger.arena.migrering.api.models.MigreringHendelseResponse
 import no.nav.dagpenger.arena.migrering.api.models.MigreringManglendeOpplysningerHendelseResponse
 import no.nav.dagpenger.arena.migrering.api.models.MigreringOpplysningerHendelseResponse
@@ -527,6 +528,17 @@ class MigreringMediator(
                                     uuid = it.opplysningTypeId,
                                 )
                             },
+                    )
+            }
+
+            MigreringBekreftetMelding.EVENT_NAME -> {
+                hendelse.ident to
+                    MigreringBekreftetHendelseResponse(
+                        id = hendelse.id,
+                        meldingId = hendelse.meldingId,
+                        tidspunkt = hendelse.tidspunkt,
+                        opprinnelse = hendelse.opprinnelse,
+                        hendelse = hendelse.hendelse,
                     )
             }
 
