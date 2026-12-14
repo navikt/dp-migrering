@@ -98,6 +98,13 @@ internal fun Application.arenaMigreringApi(
                                 ident = it.ident,
                                 migreringsTidspunkt = it.migreringTidspunkt,
                                 opprettetTidspunkt = it.opprettet,
+                                status =
+                                    when (it.status) {
+                                        Migrering.Status.Startet -> StartMigreringResponseStatus.STARTET
+                                        Migrering.Status.Bekreftet -> StartMigreringResponseStatus.BEKREFTET
+                                        Migrering.Status.Avbrutt -> StartMigreringResponseStatus.AVBRUTT
+                                        Migrering.Status.Ukjent -> StartMigreringResponseStatus.UKJENT
+                                    },
                             )
                         },
                     )
