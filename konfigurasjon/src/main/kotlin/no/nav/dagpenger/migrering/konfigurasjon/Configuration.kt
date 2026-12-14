@@ -8,11 +8,8 @@ import com.natpryce.konfig.PropertyGroup
 import com.natpryce.konfig.getValue
 import com.natpryce.konfig.overriding
 import com.natpryce.konfig.stringType
-import io.github.oshai.kotlinlogging.KotlinLogging
 
 object Configuration {
-    private val logger = KotlinLogging.logger { }
-
     const val APP_NAME = "dp-migrering"
 
     private val defaultProperties =
@@ -34,6 +31,9 @@ object Configuration {
         val username: String,
         val password: String,
     )
+
+    val isDev: Boolean
+        get() = properties[Key("NAIS_CLUSTER_NAME", stringType)] == "dev-gcp"
 
     val arenaDatabaseConfig: ArenaDbConfig
         get() =

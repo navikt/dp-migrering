@@ -29,4 +29,5 @@ dependencies {
 
 tasks.test {
     systemProperty("docs.dir", rootProject.file("docs").absolutePath)
+    environment("NAIS_CLUSTER_NAME", "dev-gcp")
 }

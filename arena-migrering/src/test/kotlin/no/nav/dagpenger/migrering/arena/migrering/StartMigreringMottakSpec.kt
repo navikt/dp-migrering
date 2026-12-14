@@ -42,11 +42,11 @@ class StartMigreringMottakSpec :
 
         "skal bruke antall som radgrense og ikke som saksfilter" {
             val test = StartMigreringTest()
-            every { test.arenaMigreringRepository.hentMigreringsutvalg(sakId = null, antall = 10) } returns emptyList()
+            every { test.arenaMigreringRepository.hentMigreringsutvalg(sakId = null, antall = 10, dev = true) } returns emptyList()
 
             test.mediator.hentMigreringsutvalg(antall = 10) shouldBe emptyList<ArenaMigreringsutvalg>()
 
-            verify(exactly = 1) { test.arenaMigreringRepository.hentMigreringsutvalg(sakId = null, antall = 10) }
+            verify(exactly = 1) { test.arenaMigreringRepository.hentMigreringsutvalg(sakId = null, antall = 10, dev = true) }
         }
 
         "skal starte migrering" {
@@ -223,7 +223,7 @@ private class StartMigreringTest(
 
     init {
         every { arenaMigreringRepository.hentIdentForSak(12345) } returns "testident"
-        every { arenaMigreringRepository.hentMigreringsutvalg(any(), any()) } returns
+        every { arenaMigreringRepository.hentMigreringsutvalg(any(), any(), any()) } returns
             listOf(
                 ArenaMigreringsutvalg(
                     sakId = 12345,

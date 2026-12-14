@@ -54,6 +54,7 @@ import no.nav.dagpenger.migrering.arena.migrering.opplysninger.OpplysningKontrol
 import no.nav.dagpenger.migrering.arena.migrering.opplysninger.Opplysninger.aktiveProdusenter
 import no.nav.dagpenger.migrering.arena.migrering.opplysninger.verdier.BarnListe
 import no.nav.dagpenger.migrering.arena.migrering.opplysninger.verdier.tilInntekt
+import no.nav.dagpenger.migrering.konfigurasjon.Configuration.isDev
 import no.nav.dagpenger.migrering.objectMapper
 import java.time.LocalDateTime
 import java.util.UUID
@@ -517,7 +518,8 @@ class MigreringMediator(
 
     fun hentMigreringerForSak(sakId: Int): List<Migrering> = migreringRepository.hentMigreringerForSak(sakId)
 
-    fun hentMigreringsutvalg(antall: Int): List<ArenaMigreringsutvalg> = arenaMigreringRepository.hentMigreringsutvalg(antall = antall)
+    fun hentMigreringsutvalg(antall: Int): List<ArenaMigreringsutvalg> =
+        arenaMigreringRepository.hentMigreringsutvalg(antall = antall, dev = isDev)
 
     fun hentMigreringsutvalgForSak(sakId: Int): ArenaMigreringsutvalg? =
         arenaMigreringRepository.hentMigreringsutvalg(sakId = sakId).firstOrNull()
