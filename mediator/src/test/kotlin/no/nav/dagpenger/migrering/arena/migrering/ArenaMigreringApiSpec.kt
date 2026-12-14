@@ -2,6 +2,7 @@ package no.nav.dagpenger.migrering.arena.migrering
 
 import com.github.navikt.tbd_libs.rapids_and_rivers.JsonMessage
 import io.kotest.core.spec.style.StringSpec
+import io.kotest.matchers.date.shouldBeBefore
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.ktor.client.call.body
@@ -11,7 +12,7 @@ import io.ktor.client.request.prepareGet
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
-import io.ktor.utils.io.readUTF8Line
+import io.ktor.utils.io.readLine
 import io.mockk.Called
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -21,6 +22,7 @@ import io.mockk.verify
 import kotlinx.coroutines.withTimeout
 import no.dagpenger.stpeter.plugin.StPeterPlugin
 import no.dagpenger.stpeter.plugin.TilgangAvvistException
+import no.nav.dagpenger.arena.migrering.api.models.BulkMigreringResponse
 import no.nav.dagpenger.arena.migrering.api.models.MigreringStartetHendelseResponse
 import no.nav.dagpenger.arena.migrering.api.models.OpplysningProdusentResponse
 import no.nav.dagpenger.arena.migrering.api.models.StartMigreringResponse
@@ -499,16 +501,16 @@ class ArenaMigreringApiSpec :
                             }.execute { response ->
                                 response.status shouldBe HttpStatusCode.OK
                                 val channel = response.bodyAsChannel()
-                                channel.readUTF8Line() shouldBe "event: message"
-                                channel.readUTF8Line()?.startsWith("data: ") shouldBe true
-                                channel.readUTF8Line() shouldBe "id: 8"
-                                channel.readUTF8Line() shouldBe ""
+                                channel.readLine() shouldBe "event: message"
+                                channel.readLine()?.startsWith("data: ") shouldBe true
+                                channel.readLine() shouldBe "id: 8"
+                                channel.readLine() shouldBe ""
 
-                                channel.readUTF8Line() shouldBe "event: migrering_status_endret"
-                                val data = checkNotNull(channel.readUTF8Line()).removePrefix("data: ")
+                                channel.readLine() shouldBe "event: migrering_status_endret"
+                                val data = checkNotNull(channel.readLine()).removePrefix("data: ")
                                 objectMapper.readTree(data).get("status") shouldBe objectMapper.readTree(""""BEKREFTET"""")
-                                channel.readUTF8Line() shouldBe "id: 9"
-                                channel.readUTF8Line() shouldBe ""
+                                channel.readLine() shouldBe "id: 9"
+                                channel.readLine() shouldBe ""
                                 channel.cancel(null)
                             }
                     }
@@ -633,7 +635,11 @@ class ArenaMigreringApiSpec :
                     initiertAv = initiertAv,
                     simulering = simulering,
                 )
-            } returns migreringer
+            } returns
+                BulkMigrering(
+                    initiertAv = initiertAv,
+                    migreringer = migreringer,
+                )
 
             withMockAuthServerAndTestApplication(mediator) {
                 val response =
@@ -651,16 +657,10 @@ class ArenaMigreringApiSpec :
                     )
 
                 response.status shouldBe HttpStatusCode.Created
-                val body = response.body<List<StartMigreringResponse>>()
-                body.size shouldBe migreringer.size
-                body.zip(migreringer).forEach { (responseMigrering, forventet) ->
-                    responseMigrering.sakId shouldBe forventet.sakId
-                    responseMigrering.personId shouldBe forventet.personId
-                    responseMigrering.ident shouldBe forventet.ident
-                    responseMigrering.initiertAv shouldBe forventet.initiertAv
-                    responseMigrering.simulering shouldBe forventet.simulering
-                    responseMigrering.migreringsTidspunkt shouldBe forventet.migreringTidspunkt
-                }
+                val body = response.body<BulkMigreringResponse>()
+                body.initiertAv shouldBe initiertAv
+                body.simulering shouldBe simulering
+                body.opprettetTidspunkt shouldBeBefore LocalDateTime.now()
             }
 
             coVerify(exactly = 1) {

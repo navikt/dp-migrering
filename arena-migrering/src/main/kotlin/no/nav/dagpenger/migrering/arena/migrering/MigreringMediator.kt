@@ -88,9 +88,7 @@ class MigreringMediator(
         sakId: Set<Int>,
         initiertAv: String,
         simulering: Boolean,
-    ): List<Migrering> {
-        if (sakId.isEmpty()) return emptyList()
-
+    ): BulkMigrering {
         val bulkMigrering =
             BulkMigrering(
                 simulering = simulering,
@@ -99,7 +97,7 @@ class MigreringMediator(
             )
         migreringRepository.lagreBulkMigrering(bulkMigrering)
         bulkMigrering.migreringer.forEach(::startInnhentingAvOpplysninger)
-        return bulkMigrering.migreringer
+        return bulkMigrering
     }
 
     private fun opprettMigrering(

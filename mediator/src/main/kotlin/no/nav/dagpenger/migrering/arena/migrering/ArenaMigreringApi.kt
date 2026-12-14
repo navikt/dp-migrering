@@ -102,7 +102,7 @@ internal fun Application.arenaMigreringApi(
 
                 post("/sak/bulk") {
                     val bulkMigreringRequest = call.receive<BulkMigreringRequest>()
-                    val migreringer =
+                    val bulkMigrering =
                         migreringMediator.startMigreringBulk(
                             sakId = bulkMigreringRequest.sakIdListe.toSet(),
                             initiertAv = call.oidcToken().navIdent(),
@@ -110,7 +110,12 @@ internal fun Application.arenaMigreringApi(
                         )
                     call.respond(
                         HttpStatusCode.Created,
-                        migreringer.map(Migrering::tilResponse),
+                        BulkMigreringResponse(
+                            id = bulkMigrering.id,
+                            opprettetTidspunkt = bulkMigrering.opprettet,
+                            simulering = bulkMigrering.simulering,
+                            initiertAv = bulkMigrering.initiertAv,
+                        ),
                     )
                 }
 
