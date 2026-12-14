@@ -408,11 +408,7 @@ class MigreringRepositoryPostgres(
             )
         }
 
-    override fun lagreMigreringMelding(
-        melding: JsonMessage,
-        ident: String,
-        migreringId: UUID,
-    ) {
+    override fun lagreMigreringMelding(melding: JsonMessage) {
         databaseSession.session { session ->
             session.run(
                 action =
@@ -420,15 +416,13 @@ class MigreringRepositoryPostgres(
                         //language=postgresql
                         statement =
                             """
-                            INSERT INTO migrering_melding (melding_id, migrering_id, ident, melding)
-                            VALUES (:melding_id, :migrering_id, :ident, CAST(:melding AS jsonb))
+                            INSERT INTO migrering_melding (melding_id, melding)
+                            VALUES (:melding_id, CAST(:melding AS jsonb))
                             ON CONFLICT (melding_id) DO NOTHING
                             """.trimIndent(),
                         paramMap =
                             mapOf(
                                 "melding_id" to melding.id.toUUID(),
-                                "migrering_id" to migreringId,
-                                "ident" to ident,
                                 "melding" to melding.toJson(),
                             ),
                     ).asUpdate,
@@ -436,22 +430,21 @@ class MigreringRepositoryPostgres(
         }
     }
 
-    override fun hentMigreringMelding(meldingId: UUID): Pair<String, JsonMessage>? =
+    override fun hentMigreringMelding(meldingId: UUID): JsonMessage? =
         databaseSession.session { session ->
             session.run(
                 queryOf(
                     //language=postgresql
                     statement =
                         """
-                        SELECT melding, ident
+                        SELECT melding
                         FROM migrering_melding
                         WHERE melding_id = :melding_id
                         """.trimIndent(),
                     paramMap = mapOf("melding_id" to meldingId),
                 ).map { row ->
                     val meldingJson = row.string("melding")
-                    val ident = row.string("ident")
-                    ident to JsonMessage(meldingJson, MessageProblems(meldingJson))
+                    JsonMessage(meldingJson, MessageProblems(meldingJson))
                 }.asSingle,
             )
         }

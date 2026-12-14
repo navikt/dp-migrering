@@ -237,7 +237,7 @@ private class StartMigreringTest(
         every { repository.lagreMigrering(any()) } just Runs
         every { repository.lagreOpplysninger(any(), any()) } just Runs
         every { repository.lagreMigreringHendelse(any(), any(), any(), any(), any(), any(), any()) } just Runs
-        every { repository.lagreMigreringMelding(any(), any(), any()) } just Runs
+        every { repository.lagreMigreringMelding(any()) } just Runs
         every { repository.markereOpplysningerSomMigrert(any(), any()) } just Runs
         MigreringStartetMottak(
             rapidsConnection = rapid,

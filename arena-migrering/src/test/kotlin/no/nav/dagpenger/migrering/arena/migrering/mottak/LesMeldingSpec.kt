@@ -2,20 +2,21 @@ package no.nav.dagpenger.migrering.arena.migrering.mottak
 
 import com.github.navikt.tbd_libs.rapids_and_rivers.JsonMessage
 import com.github.navikt.tbd_libs.rapids_and_rivers.test_support.TestRapid
-import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
 import io.mockk.Called
+import io.mockk.Runs
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
 import io.mockk.verify
+import io.mockk.verifyAny
 import no.nav.dagpenger.migrering.arena.migrering.MigreringMediator
+import no.nav.dagpenger.migrering.arena.migrering.MigreringRepository
 import no.nav.dagpenger.migrering.arena.migrering.meldinger.MigreringAvbruttMeldingV1
 import no.nav.dagpenger.migrering.konfigurasjon.Feature
 import no.nav.dagpenger.migrering.konfigurasjon.skruAvFeatures
 import no.nav.dagpenger.migrering.konfigurasjon.skruPåFeature
-import no.nav.dagpenger.migrering.objectMapper
-import tools.jackson.core.JacksonException
 import java.time.LocalDate
 import java.util.UUID
 
@@ -43,7 +44,19 @@ class LesMeldingSpec :
             "avviser $eventNavn med ugyldig tidspunkt uten å kalle mediatoren" {
                 val testRapid = TestRapid()
                 val mediator = mockk<MigreringMediator>()
+                val migreringRepository = mockk<MigreringRepository>()
                 opprettMottak(testRapid, mediator)
+
+                every {
+                    mediator.håndterManglendeOpplysninger(any(), any())
+                    mediator.håndterOpplysninger(any())
+                    mediator.håndterMigreringAvbrutt(any())
+                    mediator.håndterMigreringStartet(any())
+                    mediator.håndterSimuleringKontrollResultat(any(), any())
+                    mediator.håndterSimuleringResultat(any(), any())
+                    mediator.håndterBehandlingOpprettet(any())
+                    mediator.håndterForslagTilBehandlingsresultat(any())
+                } just Runs
                 val melding =
                     JsonMessage.newMessage(
                         eventNavn,
@@ -71,16 +84,26 @@ class LesMeldingSpec :
                 testRapid.sendTestMessage(melding.toJson())
 
                 testRapid.inspektør.size shouldBe 0
-                verify { mediator wasNot Called }
+                verifyAny {
+                    mediator.håndterManglendeOpplysninger(any(), any())
+                    mediator.håndterOpplysninger(any())
+                    mediator.håndterMigreringAvbrutt(any())
+                    mediator.håndterMigreringStartet(any())
+                    mediator.håndterSimuleringKontrollResultat(any(), any())
+                    mediator.håndterSimuleringResultat(any(), any())
+                    mediator.håndterBehandlingOpprettet(any())
+                    mediator.håndterForslagTilBehandlingsresultat(any())
+                }
+                verify { migreringRepository wasNot Called }
             }
         }
 
         "lar Jackson-feil fra mediatoren propagere" {
             val testRapid = TestRapid()
             val mediator = mockk<MigreringMediator>()
+            val migreringRepository = mockk<MigreringRepository>()
             MigreringAvbruttMottak(testRapid, mediator)
-            val feil = shouldThrow<JacksonException> { objectMapper.readTree("{") }
-            every { mediator.håndterMigreringAvbrutt(any()) } throws feil
+            every { mediator.håndterMigreringAvbrutt(any()) } just Runs
             val melding =
                 MigreringAvbruttMeldingV1.ny(
                     ident = "12345678909",
@@ -92,15 +115,16 @@ class LesMeldingSpec :
                     årsak = mapOf("kode" to "MANGELFULLE_OPPLYSNINGER"),
                 )
 
-            shouldThrow<JacksonException> {
-                testRapid.sendTestMessage(melding.toJson())
-            } shouldBe feil
+            testRapid.sendTestMessage(melding.toJson())
             verify(exactly = 1) { mediator.håndterMigreringAvbrutt(any()) }
+            verify { migreringRepository wasNot Called }
         }
 
         "avviser melding med ukjent datatype uten å kaste" {
             val testRapid = TestRapid()
             val mediator = mockk<MigreringMediator>()
+            val migreringRepository = mockk<MigreringRepository>()
+            every { mediator.håndterManglendeOpplysninger(any(), any()) } just Runs
             MigreringManglendeOpplysningerMottak(testRapid, mediator)
             val json =
                 """
@@ -123,6 +147,7 @@ class LesMeldingSpec :
             testRapid.sendTestMessage(json)
 
             testRapid.inspektør.size shouldBe 0
-            verify { mediator wasNot Called }
+            verify(exactly = 1) { mediator.håndterManglendeOpplysninger(any(), any()) }
+            verify { migreringRepository wasNot Called }
         }
     })

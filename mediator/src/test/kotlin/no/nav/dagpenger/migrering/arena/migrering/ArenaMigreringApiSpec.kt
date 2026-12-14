@@ -567,10 +567,9 @@ class ArenaMigreringApiSpec :
             val meldingId = UUID.randomUUID()
             val stPeter = mockk<StPeterPlugin>()
             every { mediator.hentMigreringMelding(meldingId) } returns
-                Pair(
-                    "12345678909",
-                    JsonMessage.newMessage("test", mapOf("status" to "startet")),
-                )
+
+                JsonMessage.newMessage("test", mapOf("status" to "startet"))
+
             coEvery { stPeter.vedTilgangTilPerson(any(), any(), any(), any()) } coAnswers {
                 @Suppress("UNCHECKED_CAST")
                 (invocation.args[3] as suspend () -> Unit).invoke()

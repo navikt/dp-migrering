@@ -588,15 +588,12 @@ class MigreringRepositoryPostgresSpec :
             val migrering = nyMigrering()
             repository.lagreMigrering(migrering)
             val melding = JsonMessage.newMessage("test", mapOf("key" to "value"))
-            val ident = "testident"
             repository.lagreMigreringMelding(
                 melding = melding,
-                ident = ident,
-                migreringId = migrering.migreringId,
             )
 
             val lagretMelding = repository.hentMigreringMelding(meldingId = melding.id.toUUID())
-            lagretMelding?.second?.id?.toUUID() shouldBe melding.id.toUUID()
+            lagretMelding?.id?.toUUID() shouldBe melding.id.toUUID()
         }
 
         "kan hente migreringer for sak" {

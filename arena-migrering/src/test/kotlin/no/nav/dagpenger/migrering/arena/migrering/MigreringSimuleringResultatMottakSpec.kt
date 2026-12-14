@@ -50,9 +50,7 @@ class MigreringSimuleringResultatMottakSpec :
                     tidspunkt = any(),
                 )
                 test.repository.lagreMigreringMelding(
-                    migreringId = any(), // melding.migreringId,
                     melding = any(), // melding,
-                    ident = any(), // melding.ident,
                 )
             }
 
@@ -119,7 +117,7 @@ private class MigreringSimuleringResultatTest {
             )
         } just Runs
         every {
-            repository.lagreMigreringMelding(any(), any(), any())
+            repository.lagreMigreringMelding(any())
         } just Runs
         MigreringSimuleringResultatMottak(
             rapidsConnection = rapid,

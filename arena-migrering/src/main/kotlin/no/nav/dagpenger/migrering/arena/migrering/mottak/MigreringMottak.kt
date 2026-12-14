@@ -9,12 +9,12 @@ import com.github.navikt.tbd_libs.rapids_and_rivers_api.RapidsConnection
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.github.oshai.kotlinlogging.withLoggingContext
 import io.micrometer.core.instrument.MeterRegistry
-import no.nav.dagpenger.migrering.arena.migrering.meldinger.KafkaMeldingV1
+import no.nav.dagpenger.migrering.arena.migrering.meldinger.MedMigrering
 import no.nav.dagpenger.migrering.arena.migrering.meldinger.MottattMelding
 import no.nav.dagpenger.migrering.logging.TeamLogg
 import tools.jackson.core.JacksonException
 
-internal abstract class MigreringMottak<T : KafkaMeldingV1>(
+internal abstract class MigreringMottak<T : MedMigrering>(
     private val eventNavn: String,
 ) : River.PacketListener {
     companion object {
@@ -51,7 +51,7 @@ internal abstract class MigreringMottak<T : KafkaMeldingV1>(
         ) {
             logger.info { "Mottok $eventNavn melding" }
             vedMigreringEnabled {
-                val hendelse = lesMeldingEllerAvvis(packet) ?: return@vedMigreringEnabled
+                val hendelse = lesMeldingEllerAvvis(packet)
                 håndter(MottattMelding(hendelse = hendelse, packet = packet), context)
             }
         }
@@ -79,6 +79,15 @@ internal abstract class MigreringMottak<T : KafkaMeldingV1>(
             logger.error {
                 "Avviste ugyldig $eventNavn: meldingId=${packet.id}, " +
                     "migreringId=${packet.migreringId()}, feil=${e.javaClass.simpleName}"
+            }
+            teamLogg.error(
+                "meldingId" to packet.id,
+                "migreringId" to packet.migreringId(),
+                cause = e,
+            ) {
+                "Avviste ugyldig $eventNavn: meldingId=${packet.id}, " +
+                    "migreringId=${packet.migreringId()}, feil=${e.javaClass.simpleName}" +
+                    "exception=$e"
             }
             null
         }

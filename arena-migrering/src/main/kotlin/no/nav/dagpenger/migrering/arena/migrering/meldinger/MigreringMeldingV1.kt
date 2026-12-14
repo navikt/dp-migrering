@@ -4,9 +4,7 @@ import no.nav.dagpenger.migrering.arena.migrering.MigreringRepository
 import java.time.LocalDate
 import java.util.UUID
 
-internal interface MigreringMeldingV1 :
-    KafkaMeldingV1,
-    MedMigrering {
+internal interface MigreringMeldingV1 : MedMigrering {
     override val migreringId: UUID
     val sakId: Int
     val initiertAv: String

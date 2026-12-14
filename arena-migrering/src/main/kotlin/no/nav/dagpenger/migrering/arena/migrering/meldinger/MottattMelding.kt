@@ -8,32 +8,30 @@ import no.nav.dagpenger.migrering.arena.migrering.MigreringRepository
 import java.time.LocalDateTime
 import java.util.UUID
 
-internal class MottattMelding<T : KafkaMeldingV1>(
-    val hendelse: T,
+internal class MottattMelding<T : MedMigrering>(
+    val hendelse: T?,
     private val packet: JsonMessage,
 ) {
     fun packet(): JsonMessage = packet
 
     fun lagre(
-        migreringId: UUID,
-        ident: String,
         opprinnelse: KafkaMeldingV1.KafkaMeldingOpprinnelse,
         migreringRepository: MigreringRepository,
     ) {
-        migreringRepository.lagreMigreringHendelse(
-            migreringId = migreringId,
-            meldingId = hendelse.id,
-            hendelse = hendelse.navn,
-            ident = ident,
-            jsonData = packet.toJson(),
-            opprinnelse = opprinnelse.name,
-            tidspunkt = hendelse.opprettet,
-        )
         migreringRepository.lagreMigreringMelding(
             melding = packet,
-            ident = ident,
-            migreringId = migreringId,
         )
+        if (hendelse != null) {
+            migreringRepository.lagreMigreringHendelse(
+                migreringId = hendelse.migreringId,
+                meldingId = hendelse.id,
+                hendelse = hendelse.navn,
+                ident = hendelse.ident,
+                jsonData = packet.toJson(),
+                opprinnelse = opprinnelse.name,
+                tidspunkt = hendelse.opprettet,
+            )
+        }
     }
 
     val systemParticipatingServices: List<SystemParticipatingService>

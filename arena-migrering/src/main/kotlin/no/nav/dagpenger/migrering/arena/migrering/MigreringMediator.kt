@@ -129,11 +129,14 @@ class MigreringMediator(
         context: MessageContext,
     ) {
         melding.lagre(
-            migreringId = melding.hendelse.migreringId,
-            ident = melding.hendelse.ident,
             opprinnelse = KafkaMeldingV1.KafkaMeldingOpprinnelse.Ekstern,
             migreringRepository = migreringRepository,
         )
+
+        if (melding.hendelse == null) {
+            logger.warn { "Mottatt melding med null hendelse" }
+            return
+        }
 
         val opplysninger =
             migreringRepository
@@ -176,8 +179,6 @@ class MigreringMediator(
     @WithSpan("migrering.opplysninger")
     internal fun håndterOpplysninger(melding: MottattMelding<MigreringOpplysningerMeldingV1>) {
         melding.lagre(
-            migreringId = melding.hendelse.migreringId,
-            ident = melding.hendelse.ident,
             opprinnelse = KafkaMeldingV1.KafkaMeldingOpprinnelse.Intern,
             migreringRepository = migreringRepository,
         )
@@ -189,11 +190,14 @@ class MigreringMediator(
         context: MessageContext,
     ) {
         melding.lagre(
-            migreringId = melding.hendelse.migreringId,
-            ident = melding.hendelse.ident,
             opprinnelse = KafkaMeldingV1.KafkaMeldingOpprinnelse.Ekstern,
             migreringRepository = migreringRepository,
         )
+
+        if (melding.hendelse == null) {
+            logger.warn { "Mottatt melding med null hendelse" }
+            return
+        }
 
         melding.hendelse.kontroll(migreringRepository).also {
             logger.info {
@@ -217,8 +221,6 @@ class MigreringMediator(
     @WithSpan("migrering.startet")
     internal fun håndterMigreringStartet(melding: MottattMelding<MigreringStartetMeldingV1>) {
         melding.lagre(
-            migreringId = melding.hendelse.migreringId,
-            ident = melding.hendelse.ident,
             opprinnelse = KafkaMeldingV1.KafkaMeldingOpprinnelse.Ekstern,
             migreringRepository = migreringRepository,
         )
@@ -227,49 +229,47 @@ class MigreringMediator(
     @WithSpan("migrering.avbrutt")
     internal fun håndterMigreringAvbrutt(melding: MottattMelding<MigreringAvbruttMeldingV1>) {
         melding.lagre(
-            migreringId = melding.hendelse.migreringId,
-            ident = melding.hendelse.ident,
             opprinnelse = KafkaMeldingV1.KafkaMeldingOpprinnelse.Ekstern,
             migreringRepository = migreringRepository,
         )
 
-        migreringRepository.oppdatereMigreringStatus(
-            migreringId = melding.hendelse.migreringId,
-            status = Migrering.Status.Avbrutt,
-        )
+        melding.hendelse?.let {
+            migreringRepository.oppdatereMigreringStatus(
+                migreringId = it.migreringId,
+                status = Migrering.Status.Avbrutt,
+            )
+        }
     }
 
     @WithSpan("migrering.bekreftet")
     internal fun håndterMigreringBekreftet(melding: MottattMelding<MigreringBekreftetMelding>) {
         melding.lagre(
-            migreringId = melding.hendelse.migreringId,
-            ident = melding.hendelse.ident,
             opprinnelse = KafkaMeldingV1.KafkaMeldingOpprinnelse.Intern,
             migreringRepository = migreringRepository,
         )
 
-        migreringRepository.oppdatereMigreringStatus(
-            migreringId = melding.hendelse.migreringId,
-            status = Migrering.Status.Bekreftet,
-        )
+        melding.hendelse?.let {
+            migreringRepository.oppdatereMigreringStatus(
+                migreringId = it.migreringId,
+                status = Migrering.Status.Bekreftet,
+            )
+        }
     }
 
     @WithSpan("migrering.behandling_opprettet")
     internal fun håndterBehandlingOpprettet(melding: MottattMelding<BehandlingOpprettetMeldingV1>) {
         melding.lagre(
-            migreringId = melding.hendelse.migreringId,
-            ident = melding.hendelse.ident,
             opprinnelse = KafkaMeldingV1.KafkaMeldingOpprinnelse.Ekstern,
             migreringRepository = migreringRepository,
         )
-        migreringRepository.markereBehandlingOpprettet(melding.hendelse.migreringId, melding.hendelse.behandlingId)
+        melding.hendelse?.let {
+            migreringRepository.markereBehandlingOpprettet(it.migreringId, it.behandlingId)
+        }
     }
 
     @WithSpan("migrering.forslag_til_behandlingsresultat")
     internal fun håndterForslagTilBehandlingsresultat(medling: MottattMelding<ForslagTilBehandlingsresultatMeldingV1>) {
         medling.lagre(
-            migreringId = medling.hendelse.migreringId,
-            ident = medling.hendelse.ident,
             opprinnelse = KafkaMeldingV1.KafkaMeldingOpprinnelse.Ekstern,
             migreringRepository = migreringRepository,
         )
@@ -281,11 +281,14 @@ class MigreringMediator(
         context: MessageContext,
     ) {
         medling.lagre(
-            migreringId = medling.hendelse.migreringId,
-            ident = medling.hendelse.ident,
             opprinnelse = KafkaMeldingV1.KafkaMeldingOpprinnelse.Intern,
             migreringRepository = migreringRepository,
         )
+
+        if (medling.hendelse == null) {
+            logger.warn { "Mottatt melding med null hendelse" }
+            return
+        }
 
         if (medling.hendelse.feilet.isNotEmpty()) {
             MigreringAvbruttMeldingV1
@@ -514,7 +517,7 @@ class MigreringMediator(
         }
     }
 
-    fun hentMigreringMelding(meldingId: UUID): Pair<String, JsonMessage>? = migreringRepository.hentMigreringMelding(meldingId)
+    fun hentMigreringMelding(meldingId: UUID): JsonMessage? = migreringRepository.hentMigreringMelding(meldingId)
 
     fun hentMigreringerForSak(sakId: Int): List<Migrering> = migreringRepository.hentMigreringerForSak(sakId)
 

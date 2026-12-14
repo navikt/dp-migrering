@@ -3,9 +3,7 @@ package no.nav.dagpenger.migrering.arena.migrering.meldinger
 import no.nav.dagpenger.migrering.arena.migrering.MigreringRepository
 import java.util.UUID
 
-internal interface BehandlingMeldingV1 :
-    KafkaMeldingV1,
-    MedMigrering {
+internal interface BehandlingMeldingV1 : MedMigrering {
     override val migreringId: UUID
 
     override fun lagreMelding(

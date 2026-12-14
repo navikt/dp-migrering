@@ -62,13 +62,9 @@ interface MigreringRepository {
         limit: Int = 10,
     ): List<MigreringHendelse>
 
-    fun lagreMigreringMelding(
-        melding: JsonMessage,
-        ident: String,
-        migreringId: UUID,
-    )
+    fun lagreMigreringMelding(melding: JsonMessage)
 
-    fun hentMigreringMelding(meldingId: UUID): Pair<String, JsonMessage>?
+    fun hentMigreringMelding(meldingId: UUID): JsonMessage?
 
     fun hentMigreringerForSak(sakId: Int): List<Migrering>
 }

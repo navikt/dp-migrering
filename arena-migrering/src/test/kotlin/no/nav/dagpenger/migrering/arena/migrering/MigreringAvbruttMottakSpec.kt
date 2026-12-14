@@ -52,7 +52,7 @@ class MigreringAvbruttMottakSpec :
                     any(),
                     any(),
                 )
-                repository.lagreMigreringMelding(any(), any(), any())
+                repository.lagreMigreringMelding(any())
                 repository.oppdatereMigreringStatus(any(), any())
             } just Runs
 

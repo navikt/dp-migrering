@@ -242,7 +242,7 @@ internal fun Application.arenaMigreringApi(
                         }
                             ?: throw BadRequestException("MeldingId mangler")
 
-                    val (ident, migreringMelding) =
+                    val migreringMelding =
                         withContext(Dispatchers.IO) {
                             call.hentEllerAvvisVedIkkeFunnet {
                                 migreringMediator.hentMigreringMelding(meldingId)
@@ -250,16 +250,10 @@ internal fun Application.arenaMigreringApi(
                             }
                         }
 
-                    stPeter.vedTilgangTilPerson(
-                        ident = ident,
-                        token = call.token(),
-                        originRoute = "/arena/migrering/melding/{meldingId}/raw",
-                    ) {
-                        call.respond(
-                            HttpStatusCode.OK,
-                            migreringMelding.toJson(),
-                        )
-                    }
+                    call.respond(
+                        HttpStatusCode.OK,
+                        migreringMelding.toJson(),
+                    )
                 }
 
                 get("/sak/{sakId}") {
