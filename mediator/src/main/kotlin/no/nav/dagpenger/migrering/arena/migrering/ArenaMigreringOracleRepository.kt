@@ -461,6 +461,61 @@ class ArenaMigreringOracleRepository(
             )
         }
 
+    override fun hentSisteForbruksdato(sakId: Int): List<ArenaSakMigrering.ArenaForbruksdatoMigrering> =
+        select(
+            // language=oracle
+            """
+            SELECT 'SISTEFORBRUKSDATO'  AS kolonne
+                 , fra_dato + siste_dag AS verdi
+                 , mod_dato
+            FROM (
+                   SELECT fra_dato
+                        , mod_dato
+                        , MAX(dag) siste_dag
+                   FROM (
+                          SELECT ROWNUM - 1 dag
+                               , belo.dagsbelop
+                               , belo.ubg_dato_fra fra_dato
+                               , belo.mod_dato
+                          FROM   sak
+                          JOIN   vedtak vedt ON vedt.sak_id = sak.sak_id
+                          JOIN   meldekort meko ON meko.person_id = vedt.person_id
+                          JOIN   belop_pr_dag belo ON belo.vedtak_id = vedt.vedtak_id AND belo.meldekort_id = meko.meldekort_id
+                          WHERE  sak.sak_id = :sakId
+                          AND    vedt.rettighetkode IN ('DAGO', 'PERM', 'FISK', 'LONN')
+                          AND    vedt.vedtaktypekode IN ('O', 'E', 'G')
+                          AND    vedt.utfallkode = 'JA'
+                          AND    vedt.vedtakstatuskode = 'IVERK'
+                          AND    vedt.fra_dato <= SYSDATE
+                          AND    vedt.fra_dato <= NVL(vedt.til_dato, vedt.fra_dato)
+                          AND    meko.beregningstatuskode = 'FERDI'
+                          AND    TO_CHAR(meko.aar)||meko.periodekode = (
+                                   SELECT MAX(TO_CHAR(meko2.aar)||meko2.periodekode) periode
+                                   FROM   meldekort meko2
+                                   WHERE  meko2.person_id = meko.person_id
+                                   AND    meko2.beregningstatuskode = 'FERDI'
+                                   AND    EXISTS(
+                                            SELECT 1
+                                            FROM   postering
+                                            WHERE  vedtak_id = vedt.vedtak_id
+                                            AND    meldekort_id = meko2.meldekort_id
+                                          )
+                                 )
+                          ORDER BY belo.belop_pr_dag_id
+                       )
+                   WHERE  dagsbelop > 0
+                   GROUP BY fra_dato, mod_dato
+                 )
+            """.trimIndent(),
+            mapOf("sakId" to sakId),
+        ) { row ->
+            ArenaSakMigrering.ArenaForbruksdatoMigrering(
+                kode = row.string("kolonne"),
+                verdi = row.localDate("verdi"),
+                gyldigFra = row.localDate("mod_dato"),
+            )
+        }
+
     override fun hentMigreringsutvalg(
         sakId: Int?,
         antall: Int?,

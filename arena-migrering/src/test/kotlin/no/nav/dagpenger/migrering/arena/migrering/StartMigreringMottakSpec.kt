@@ -219,6 +219,7 @@ private class StartMigreringTest(
             aktfase = emptyList(),
             sisteVilkaarVurdering = emptyList(),
             grunnbelop = emptyList(),
+            sisteForbruksdato = emptyList(),
         )
 
     init {

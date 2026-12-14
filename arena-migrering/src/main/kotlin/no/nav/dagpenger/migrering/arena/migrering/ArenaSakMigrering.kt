@@ -17,6 +17,7 @@ data class ArenaSakMigrering(
     val aktfase: List<ArenaAktfaseMigrering>,
     val sisteVilkaarVurdering: List<ArenaVilkaarMigrering>,
     val grunnbelop: List<ArenaSatsMigrering>,
+    val sisteForbruksdato: List<ArenaForbruksdatoMigrering>,
 ) {
     data class ArenaVedtakfaktaMigrering(
         val kode: String,
@@ -83,6 +84,12 @@ data class ArenaSakMigrering(
     data class ArenaSatsMigrering(
         val kode: String,
         val verdi: String,
+        val gyldigFra: LocalDate,
+    )
+
+    data class ArenaForbruksdatoMigrering(
+        val kode: String,
+        val verdi: LocalDate,
         val gyldigFra: LocalDate,
     )
 }

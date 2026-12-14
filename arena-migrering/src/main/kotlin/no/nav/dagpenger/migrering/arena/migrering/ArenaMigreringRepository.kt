@@ -69,6 +69,7 @@ interface ArenaMigreringRepository {
             aktfase = hentAktfase(sakId),
             sisteVilkaarVurdering = hentSisteVilkaarvurdering(sakId, kunSisteVilkaar),
             grunnbelop = hentGrunnbelop(migreringTidspunkt),
+            sisteForbruksdato = hentSisteForbruksdato(sakId),
         )
 
     fun hentIdentForSak(sakId: Int): String
@@ -86,4 +87,6 @@ interface ArenaMigreringRepository {
         antall: Int? = null,
         dev: Boolean = false,
     ): List<ArenaMigreringsutvalg>
+
+    fun hentSisteForbruksdato(sakId: Int): List<ArenaSakMigrering.ArenaForbruksdatoMigrering>
 }
