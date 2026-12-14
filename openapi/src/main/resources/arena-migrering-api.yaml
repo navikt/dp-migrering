@@ -366,6 +366,41 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/HttpProblem"
+
+    get:
+        summary: Henter bulk migreringer
+        description: |
+            Henter bulk migreringer.
+        tags:
+            - Arena migrering
+        security:
+            - azureAd: [ ]
+        parameters:
+            - name: limit
+              in: query
+              required: false
+              schema:
+                type: integer
+                format: int32
+                minimum: 1
+                default: 100
+        responses:
+            "200":
+              description: Bulk migreringene ble funnet
+              content:
+                  application/json:
+                  schema:
+                      type: array
+                      items:
+                      $ref: "#/components/schemas/BulkMigreringResponse"
+            "401":
+              description: Manglende eller ugyldig autentisering
+            "403":
+              description: Ingen tilgang til personene
+              content:
+                  application/problem+json:
+                  schema:
+                      $ref: "#/components/schemas/HttpProblem"
   /arena/migrering/opplysning-produsent:
     get:
       summary: Henter all opplysningsprodusenter.
@@ -961,6 +996,32 @@ components:
         - aktiv
         - rolle
         - status
+
+    BulkMigreringResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        opprettetTidspunkt:
+          type: string
+          format: date-time
+        simulering:
+          type: boolean
+          description: Om migreringen skal kjøres i simuleringsmodus.
+          default: false
+        initiertAv:
+          type: string
+        migreringer:
+          type: array
+          items:
+            $ref: '#/components/schemas/StartMigreringResponse'
+      required:
+        - id
+        - opprettetTidspunkt
+        - initiertAv
+        - migreringer
+        - simulering
 
     HttpProblem:
       type: object

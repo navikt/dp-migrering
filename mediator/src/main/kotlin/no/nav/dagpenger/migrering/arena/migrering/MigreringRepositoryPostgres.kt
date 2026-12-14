@@ -3,6 +3,8 @@ package no.nav.dagpenger.migrering.arena.migrering
 import com.github.navikt.tbd_libs.rapids_and_rivers.JsonMessage
 import com.github.navikt.tbd_libs.rapids_and_rivers.toUUID
 import com.github.navikt.tbd_libs.rapids_and_rivers_api.MessageProblems
+import kotliquery.Row
+import kotliquery.Session
 import kotliquery.TransactionalSession
 import kotliquery.queryOf
 import no.nav.dagpenger.migrering.arena.migrering.opplysninger.Opplysning
@@ -20,30 +22,62 @@ class MigreringRepositoryPostgres(
     val databaseSession: DatabaseSession,
 ) : MigreringRepository {
     override fun lagreMigrering(message: Migrering) {
-        databaseSession.session { session ->
+        databaseSession.session { it.settInnMigrering(message, bulkMigreringId = null) }
+    }
+
+    override fun lagreBulkMigrering(bulkMigrering: BulkMigrering) {
+        databaseSession.transaction {
             session.run(
-                action =
-                    queryOf(
-                        //language=postgresql
-                        statement =
-                            """
-                            INSERT INTO migrering (migrering_id, ident, sak_id, initiert_av, opprettet, migrering_tidspunkt, status, simulering)
-                            VALUES (:migrering_id, :ident, :sak_id, :initiert_av, :opprettet, :migrering_tidspunkt, :status, :simulering)
-                            """.trimIndent(),
-                        paramMap =
-                            mapOf(
-                                "migrering_id" to message.migreringId,
-                                "ident" to message.ident,
-                                "sak_id" to message.sakId,
-                                "initiert_av" to message.initiertAv,
-                                "opprettet" to message.opprettet,
-                                "migrering_tidspunkt" to message.migreringTidspunkt,
-                                "status" to message.status.name,
-                                "simulering" to message.simulering,
-                            ),
-                    ).asUpdate,
+                queryOf(
+                    //language=postgresql
+                    statement =
+                        """
+                        INSERT INTO bulk_migrering (bulk_migrering_id, opprettet, simulering, initiert_av)
+                        VALUES (:bulk_migrering_id, :opprettet, :simulering, :initiert_av)
+                        """.trimIndent(),
+                    paramMap =
+                        mapOf(
+                            "bulk_migrering_id" to bulkMigrering.id,
+                            "opprettet" to bulkMigrering.opprettet,
+                            "simulering" to bulkMigrering.simulering,
+                            "initiert_av" to bulkMigrering.initiertAv,
+                        ),
+                ).asUpdate,
             )
+            bulkMigrering.migreringer.forEach { session.settInnMigrering(it, bulkMigrering.id) }
         }
+    }
+
+    private fun Session.settInnMigrering(
+        migrering: Migrering,
+        bulkMigreringId: UUID?,
+    ) {
+        run(
+            queryOf(
+                //language=postgresql
+                statement =
+                    """
+                    INSERT INTO migrering (
+                        migrering_id, ident, sak_id, initiert_av, opprettet, migrering_tidspunkt, status, simulering, bulk_migrering_id
+                    )
+                    VALUES (
+                        :migrering_id, :ident, :sak_id, :initiert_av, :opprettet, :migrering_tidspunkt, :status, :simulering, :bulk_migrering_id
+                    )
+                    """.trimIndent(),
+                paramMap =
+                    mapOf(
+                        "migrering_id" to migrering.migreringId,
+                        "ident" to migrering.ident,
+                        "sak_id" to migrering.sakId,
+                        "initiert_av" to migrering.initiertAv,
+                        "opprettet" to migrering.opprettet,
+                        "migrering_tidspunkt" to migrering.migreringTidspunkt,
+                        "status" to migrering.status.name,
+                        "simulering" to migrering.simulering,
+                        "bulk_migrering_id" to bulkMigreringId,
+                    ),
+            ).asUpdate,
+        )
     }
 
     override fun hentMigrering(migreringId: UUID): Migrering? =
@@ -66,21 +100,107 @@ class MigreringRepositoryPostgres(
                         WHERE migrering_id = :migrering_id
                         """.trimIndent(),
                     paramMap = mapOf("migrering_id" to migreringId),
-                ).map { row ->
-                    Migrering(
-                        migreringId = row.uuid("migrering_id"),
-                        ident = row.string("ident"),
-                        sakId = row.int("sak_id"),
-                        initiertAv = row.string("initiert_av"),
-                        opprettet = row.localDateTime("opprettet"),
-                        migreringTidspunkt = row.localDate("migrering_tidspunkt"),
-                        status =
-                            row.stringOrNull("status")?.let { Migrering.Status.valueOf(it) }
-                                ?: Migrering.Status.Ukjent,
-                        simulering = row.boolean("simulering"),
-                    )
-                }.asSingle,
+                ).map { it.tilMigrering() }.asSingle,
             )
+        }
+
+    override fun hentBulkMigreringer(limit: Int): List<BulkMigrering> {
+        require(limit >= 0) { "limit kan ikke være negativ" }
+        return databaseSession.session { session ->
+            session
+                .run(
+                    queryOf(
+                        //language=postgresql
+                        statement =
+                            """
+                            SELECT b.bulk_migrering_id, b.opprettet AS bulk_opprettet,
+                                   b.simulering AS bulk_simulering, b.initiert_av AS bulk_initiert_av,
+                                   m.migrering_id, m.ident, m.sak_id, m.initiert_av, m.opprettet,
+                                   m.migrering_tidspunkt, m.status, m.behandling_id, m.simulering
+                            FROM (
+                                SELECT bulk_migrering_id, opprettet, simulering, initiert_av
+                                FROM bulk_migrering
+                                ORDER BY opprettet DESC, bulk_migrering_id DESC
+                                LIMIT :limit
+                            ) b
+                            LEFT JOIN migrering m ON m.bulk_migrering_id = b.bulk_migrering_id
+                            ORDER BY b.opprettet DESC, b.bulk_migrering_id DESC, m.opprettet, m.migrering_id
+                            """.trimIndent(),
+                        paramMap = mapOf("limit" to limit),
+                    ).map { row ->
+                        val bulk =
+                            BulkMigrering(
+                                id = row.uuid("bulk_migrering_id"),
+                                opprettet = row.localDateTime("bulk_opprettet"),
+                                simulering = row.boolean("bulk_simulering"),
+                                initiertAv = row.string("bulk_initiert_av"),
+                                migreringer = emptyList(),
+                            )
+                        val migrering =
+                            row.uuidOrNull("migrering_id")?.let {
+                                row.tilMigrering().copy(behandlingId = row.uuidOrNull("behandling_id"))
+                            }
+                        bulk to migrering
+                    }.asList,
+                ).groupBy({ it.first }, { it.second })
+                .map { (bulk, migreringer) -> bulk.copy(migreringer = migreringer.filterNotNull()) }
+        }
+    }
+
+    override fun purgeSimuleringMigreringer(olderThan: LocalDateTime): Int =
+        databaseSession.session { session ->
+            session.transaction { transaction ->
+                val parametre = mapOf("older_than" to olderThan)
+                val slettedeMigreringer =
+                    transaction.run(
+                        queryOf(
+                            //language=postgresql
+                            statement =
+                                """
+                                WITH utvalg AS (
+                                    SELECT migrering_id
+                                    FROM migrering
+                                    WHERE simulering IS TRUE AND opprettet < :older_than
+                                    ORDER BY migrering_id
+                                    FOR UPDATE
+                                ), slettede_opplysninger AS (
+                                    DELETE FROM migrering_opplysninger o
+                                    USING utvalg u
+                                    WHERE o.migrering_id = u.migrering_id
+                                ), slettede_hendelser AS (
+                                    DELETE FROM migrering_hendelse h
+                                    USING utvalg u
+                                    WHERE h.migrering_id = u.migrering_id
+                                    RETURNING h.melding_id
+                                ), slettede_meldinger AS (
+                                    DELETE FROM migrering_melding m
+                                    WHERE m.melding_id IN (SELECT melding_id FROM slettede_hendelser)
+                                       OR LOWER(COALESCE(m.melding ->> 'migreringId', m.melding #>> '{behandletHendelse,id}'))
+                                           IN (SELECT CAST(migrering_id AS TEXT) FROM utvalg)
+                                )
+                                DELETE FROM migrering m
+                                USING utvalg u
+                                WHERE m.migrering_id = u.migrering_id
+                                """.trimIndent(),
+                            paramMap = parametre,
+                        ).asUpdate,
+                    )
+                transaction.run(
+                    queryOf(
+                        //language=postgresql
+                        statement =
+                            """
+                            DELETE FROM bulk_migrering b
+                            WHERE b.simulering IS TRUE AND b.opprettet < :older_than
+                              AND NOT EXISTS (
+                                  SELECT 1 FROM migrering m WHERE m.bulk_migrering_id = b.bulk_migrering_id
+                              )
+                            """.trimIndent(),
+                        paramMap = parametre,
+                    ).asUpdate,
+                )
+                slettedeMigreringer
+            }
         }
 
     override fun lagreOpplysninger(
@@ -469,20 +589,19 @@ class MigreringRepositoryPostgres(
                         ORDER BY opprettet DESC
                         """.trimIndent(),
                     paramMap = mapOf("sak_id" to sakId),
-                ).map { row ->
-                    Migrering(
-                        migreringId = row.uuid("migrering_id"),
-                        ident = row.string("ident"),
-                        sakId = row.int("sak_id"),
-                        initiertAv = row.string("initiert_av"),
-                        opprettet = row.localDateTime("opprettet"),
-                        migreringTidspunkt = row.localDate("migrering_tidspunkt"),
-                        status =
-                            row.stringOrNull("status")?.let { Migrering.Status.valueOf(it) }
-                                ?: Migrering.Status.Ukjent,
-                        simulering = row.boolean("simulering"),
-                    )
-                }.asList,
+                ).map { it.tilMigrering() }.asList,
             )
         }
+
+    private fun Row.tilMigrering() =
+        Migrering(
+            migreringId = uuid("migrering_id"),
+            ident = string("ident"),
+            sakId = int("sak_id"),
+            initiertAv = string("initiert_av"),
+            opprettet = localDateTime("opprettet"),
+            migreringTidspunkt = localDate("migrering_tidspunkt"),
+            status = stringOrNull("status")?.let { Migrering.Status.valueOf(it) } ?: Migrering.Status.Ukjent,
+            simulering = boolean("simulering"),
+        )
 }

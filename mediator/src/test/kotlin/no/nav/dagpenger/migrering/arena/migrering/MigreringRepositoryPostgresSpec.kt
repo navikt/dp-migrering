@@ -55,7 +55,9 @@ class MigreringRepositoryPostgresSpec :
         beforeTest {
             dataSource.value.connection.use { connection ->
                 connection.createStatement().use { statement ->
-                    statement.executeUpdate("TRUNCATE TABLE  migrering_melding, migrering_hendelse, migrering_opplysninger, migrering")
+                    statement.executeUpdate(
+                        "TRUNCATE TABLE migrering_melding, migrering_hendelse, migrering_opplysninger, migrering, bulk_migrering",
+                    )
                 }
             }
         }
@@ -114,6 +116,125 @@ class MigreringRepositoryPostgresSpec :
             hentetMigrering.opprettet.shouldNotBeNull()
             hentetMigrering.simulering shouldBe migrering.simulering
             hentetMigrering.status shouldBe migrering.status
+        }
+
+        "knytter migreringer til bulken uten å knytte enkeltmigreringer til den" {
+            val enkeltmigrering = nyMigrering()
+            val første = nyMigrering()
+            val andre = nyMigrering().copy(sakId = 98765)
+            val bulk =
+                BulkMigrering(
+                    opprettet = LocalDateTime.of(2026, 11, 5, 10, 0),
+                    simulering = true,
+                    initiertAv = første.initiertAv,
+                    migreringer = listOf(første, andre),
+                )
+
+            repository.lagreMigrering(enkeltmigrering)
+            repository.lagreBulkMigrering(bulk)
+
+            databaseSession.session { session ->
+                session.run(
+                    queryOf("SELECT bulk_migrering_id, opprettet, simulering FROM bulk_migrering")
+                        .map { Triple(it.uuid("bulk_migrering_id"), it.localDateTime("opprettet"), it.boolean("simulering")) }
+                        .asSingle,
+                ) shouldBe Triple(bulk.id, bulk.opprettet, bulk.simulering)
+                session
+                    .run(
+                        queryOf("SELECT migrering_id, bulk_migrering_id FROM migrering")
+                            .map { it.uuid("migrering_id") to it.uuidOrNull("bulk_migrering_id") }
+                            .asList,
+                    ).toMap() shouldBe
+                    mapOf(enkeltmigrering.migreringId to null, første.migreringId to bulk.id, andre.migreringId to bulk.id)
+            }
+        }
+
+        "ruller tilbake bulken hvis en migrering ikke kan lagres" {
+            val eksisterende = nyMigrering()
+            val ny = nyMigrering()
+            val bulk = BulkMigrering(simulering = true, initiertAv = ny.initiertAv, migreringer = listOf(ny, eksisterende))
+            repository.lagreMigrering(eksisterende)
+
+            shouldThrow<SQLException> { repository.lagreBulkMigrering(bulk) }.sqlState shouldBe "23505"
+
+            repository.hentMigrering(ny.migreringId) shouldBe null
+            databaseSession.session { session ->
+                session.run(
+                    queryOf("SELECT bulk_migrering_id FROM bulk_migrering")
+                        .map { it.uuid("bulk_migrering_id") }
+                        .asList,
+                ) shouldBe emptyList()
+            }
+        }
+
+        "henter nyeste bulker med alle tilhørende migreringer" {
+            val tidspunkt = LocalDateTime.of(2026, 11, 5, 10, 0)
+            val første = nyMigrering().copy(opprettet = tidspunkt)
+            val andre = nyMigrering().copy(opprettet = tidspunkt.plusSeconds(1))
+            val eldre = BulkMigrering(opprettet = tidspunkt, initiertAv = "eldre", migreringer = emptyList())
+            val nyeste =
+                BulkMigrering(
+                    opprettet = tidspunkt.plusDays(1),
+                    simulering = true,
+                    initiertAv = "nyeste",
+                    migreringer = listOf(første, andre),
+                )
+            repository.lagreBulkMigrering(eldre)
+            repository.lagreBulkMigrering(nyeste)
+            val behandlingId = UUID.randomUUID()
+            repository.markereBehandlingOpprettet(første.migreringId, behandlingId)
+            val forventet = nyeste.copy(migreringer = listOf(første.copy(behandlingId = behandlingId), andre))
+
+            repository.hentBulkMigreringer(limit = 1) shouldBe listOf(forventet)
+            repository.hentBulkMigreringer() shouldBe listOf(forventet, eldre)
+        }
+
+        "sletter gamle simuleringer, tilhørende data og gamle tomme simuleringsbulker" {
+            val grense = LocalDateTime.of(2026, 11, 6, 10, 0)
+            val gammel = nyMigrering().copy(opprettet = grense.minusDays(1))
+            val vedGrensen = nyMigrering().copy(opprettet = grense)
+            val reell = nyMigrering().copy(opprettet = gammel.opprettet, simulering = false)
+            val annenGammel = nyMigrering().copy(opprettet = gammel.opprettet)
+            val tomEtterSletting =
+                BulkMigrering(opprettet = gammel.opprettet, simulering = true, initiertAv = "test", migreringer = listOf(gammel))
+            val beholdes = tomEtterSletting.copy(id = UUID.randomUUID(), migreringer = listOf(annenGammel, vedGrensen))
+            repository.lagreBulkMigrering(tomEtterSletting)
+            repository.lagreBulkMigrering(beholdes)
+            repository.lagreMigrering(reell)
+            val produsent = Dagsats()
+            repository.lagreOpplysninger(
+                gammel.migreringId,
+                listOf(Opplysning(produsent.opplysningsNavn, BigDecimal.TEN, null, produsent.opplysningsId)),
+            )
+            val direkteMelding = JsonMessage.newMessage("test", mapOf("migreringId" to gammel.migreringId.toString()))
+            val behandlingsmelding =
+                JsonMessage.newMessage("test", mapOf("behandletHendelse" to mapOf("id" to gammel.migreringId.toString())))
+            val meldingKnyttetViaHendelse = JsonMessage.newMessage("test", mapOf("ident" to gammel.ident))
+            val meldingForReell = JsonMessage.newMessage("test", mapOf("migreringId" to reell.migreringId.toString()))
+            val meldingVedGrensen = JsonMessage.newMessage("test", mapOf("migreringId" to vedGrensen.migreringId.toString()))
+            val meldingUtenKobling = JsonMessage.newMessage("test", mapOf("ident" to gammel.ident))
+            val meldingerSomSkalSlettes = listOf(direkteMelding, behandlingsmelding, meldingKnyttetViaHendelse)
+            val meldingerSomSkalBeholdes = listOf(meldingForReell, meldingVedGrensen, meldingUtenKobling)
+            (meldingerSomSkalSlettes + meldingerSomSkalBeholdes).forEach(repository::lagreMigreringMelding)
+            repository.lagreMigreringHendelse(
+                migreringId = gammel.migreringId,
+                meldingId = meldingKnyttetViaHendelse.id.toUUID(),
+                hendelse = "migrering_startet",
+                ident = gammel.ident,
+                jsonData = "{}",
+                opprinnelse = "Intern",
+                tidspunkt = gammel.opprettet,
+            )
+
+            repository.purgeSimuleringMigreringer(grense) shouldBe 2
+            repository.hentMigrering(gammel.migreringId) shouldBe null
+            repository.hentMigrering(reell.migreringId).shouldNotBeNull()
+            repository.hentOpplysningerForMigrering(gammel.migreringId) shouldBe emptyList()
+            repository.migreringHendelser(gammel.migreringId) shouldBe emptyList()
+            meldingerSomSkalSlettes.forEach { repository.hentMigreringMelding(it.id.toUUID()) shouldBe null }
+            meldingerSomSkalBeholdes.forEach { repository.hentMigreringMelding(it.id.toUUID()).shouldNotBeNull() }
+            repository.hentBulkMigreringer() shouldBe listOf(beholdes.copy(migreringer = listOf(vedGrensen)))
+            repository.purgeSimuleringMigreringer(grense) shouldBe 0
         }
 
         "lagrer én SSE-hendelse per statusendring for riktig migrering" {

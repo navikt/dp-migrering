@@ -77,39 +77,9 @@ class MigreringMediator(
         initiertAv: String,
         simulering: Boolean,
     ): Migrering {
-        val migreringsTidspunkt =
-            (
-                hentMigreringsutvalgForSak(sakId)
-                    ?: throw IllegalStateException("Sak $sakId kan ikke migreres.")
-            ).migreringsDato
-        val migrering =
-            Migrering(
-                sakId = sakId,
-                ident = arenaMigreringRepository.hentIdentForSak(sakId),
-                initiertAv = initiertAv,
-                simulering = simulering,
-                migreringTidspunkt = migreringsTidspunkt,
-            )
+        val migrering = opprettMigrering(sakId, initiertAv, simulering)
         migreringRepository.lagreMigrering(migrering)
-
-        val feilhåndterer =
-            CoroutineExceptionHandler { _, feil ->
-                withLoggingContext("migreringId" to migrering.migreringId.toString()) {
-                    logger.error { "Oppstart av migrering feilet: $feil" }
-                }
-            }
-
-        migreringsScope.launch(Context.current().asContextElement() + feilhåndterer) {
-            val opplysninger = hentOpplysningerForSak(sakId, initiertAv, migreringsTidspunkt.atStartOfDay())
-
-            migreringRepository.lagreOpplysninger(
-                migreringId = migrering.migreringId,
-                opplysninger = opplysninger,
-            )
-
-            MigreringStartetMeldingV1.fra(migrering).publiser(context = rapid)
-        }
-
+        startInnhentingAvOpplysninger(migrering)
         return migrering
     }
 
@@ -119,8 +89,61 @@ class MigreringMediator(
         initiertAv: String,
         simulering: Boolean,
     ): List<Migrering> {
-        val migreringer = sakId.map { startMigrering(it, initiertAv, simulering) }
-        return migreringer
+        if (sakId.isEmpty()) return emptyList()
+
+        val bulkMigrering =
+            BulkMigrering(
+                simulering = simulering,
+                initiertAv = initiertAv,
+                migreringer = sakId.map { opprettMigrering(it, initiertAv, simulering) },
+            )
+        migreringRepository.lagreBulkMigrering(bulkMigrering)
+        bulkMigrering.migreringer.forEach(::startInnhentingAvOpplysninger)
+        return bulkMigrering.migreringer
+    }
+
+    private fun opprettMigrering(
+        sakId: Int,
+        initiertAv: String,
+        simulering: Boolean,
+    ): Migrering {
+        val migreringsTidspunkt =
+            (
+                hentMigreringsutvalgForSak(sakId)
+                    ?: throw IllegalStateException("Sak $sakId kan ikke migreres.")
+            ).migreringsDato
+        return Migrering(
+            sakId = sakId,
+            ident = arenaMigreringRepository.hentIdentForSak(sakId),
+            initiertAv = initiertAv,
+            simulering = simulering,
+            migreringTidspunkt = migreringsTidspunkt,
+        )
+    }
+
+    private fun startInnhentingAvOpplysninger(migrering: Migrering) {
+        val feilhåndterer =
+            CoroutineExceptionHandler { _, feil ->
+                withLoggingContext("migreringId" to migrering.migreringId.toString()) {
+                    logger.error { "Oppstart av migrering feilet: $feil" }
+                }
+            }
+
+        migreringsScope.launch(Context.current().asContextElement() + feilhåndterer) {
+            val opplysninger =
+                hentOpplysningerForSak(
+                    migrering.sakId,
+                    migrering.initiertAv,
+                    migrering.migreringTidspunkt.atStartOfDay(),
+                )
+
+            migreringRepository.lagreOpplysninger(
+                migreringId = migrering.migreringId,
+                opplysninger = opplysninger,
+            )
+
+            MigreringStartetMeldingV1.fra(migrering).publiser(context = rapid)
+        }
     }
 
     @WithSpan("migrering.manglende_opplysninger")

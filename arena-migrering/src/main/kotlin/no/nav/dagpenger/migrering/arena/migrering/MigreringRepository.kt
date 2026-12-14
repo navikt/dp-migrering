@@ -9,7 +9,13 @@ import kotlin.reflect.KClass
 interface MigreringRepository {
     fun lagreMigrering(message: Migrering)
 
+    fun lagreBulkMigrering(bulkMigrering: BulkMigrering)
+
     fun hentMigrering(migreringId: UUID): Migrering?
+
+    fun hentBulkMigreringer(limit: Int = 25): List<BulkMigrering>
+
+    fun purgeSimuleringMigreringer(olderThan: LocalDateTime): Int
 
     fun lagreOpplysninger(
         migreringId: UUID,
