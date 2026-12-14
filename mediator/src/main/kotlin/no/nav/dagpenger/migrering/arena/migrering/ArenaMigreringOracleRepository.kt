@@ -464,12 +464,26 @@ class ArenaMigreringOracleRepository(
     override fun hentMigreringsutvalg(
         sakId: Int?,
         antall: Int?,
+        dev: Boolean,
     ): List<ArenaMigreringsutvalg> {
         val sakFilter = if (sakId != null) "AND sak.sak_id = :sakId" else ""
         val parametere =
             buildMap {
                 if (sakId != null) put("sakId", sakId)
                 put("antall", antall ?: 50_000)
+            }
+        val devFilter =
+            if (dev) {
+                ""
+            } else {
+                """
+                AND    EXISTS(                         -- 25
+                        SELECT 1
+                        FROM   postering
+                        WHERE  vedtak_id = vedt.vedtak_id
+                        AND    meldekort_id = meko2.meldekort_id
+                        )            
+                """.trimIndent()
             }
 
         return select(
@@ -514,12 +528,7 @@ class ArenaMigreringOracleRepository(
                      WHERE  person_id = meko.person_id
                      AND    mepe2.dato_fra = mepe.dato_fra - 14
                      AND    meko2.beregningstatuskode = 'FERDI'
-                     AND    EXISTS(                         -- 25
-                              SELECT 1
-                              FROM   postering
-                              WHERE  vedtak_id = vedt.vedtak_id
-                              AND    meldekort_id = meko2.meldekort_id
-                            ) 
+                     $devFilter
                    )
             AND    NOT EXISTS(                              -- 15
                       SELECT NULL

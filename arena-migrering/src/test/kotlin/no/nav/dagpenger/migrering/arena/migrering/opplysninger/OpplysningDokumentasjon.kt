@@ -5,11 +5,13 @@ import org.approvaltests.Approvals
 import org.approvaltests.core.Options
 import org.approvaltests.namer.ApprovalNamer
 import java.io.File
-import java.nio.file.Paths
 
 class OpplysningDokumentasjon : StringSpec() {
     private companion object {
-        val path = "${Paths.get("").toAbsolutePath().toString().substringBeforeLast("/")}/docs/"
+        val path =
+            checkNotNull(System.getProperty("docs.dir")) {
+                "Kjør testen via Gradle, eller sett -Ddocs.dir til prosjektets docs-mappe."
+            }
     }
 
     init {

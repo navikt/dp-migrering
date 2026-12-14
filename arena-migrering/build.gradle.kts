@@ -26,3 +26,7 @@ dependencies {
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
     testImplementation("com.approvaltests:approvaltests:32.2.0")
 }
+
+tasks.test {
+    systemProperty("docs.dir", rootProject.file("docs").absolutePath)
+}

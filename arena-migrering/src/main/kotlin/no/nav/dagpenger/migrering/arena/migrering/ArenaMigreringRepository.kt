@@ -84,5 +84,6 @@ interface ArenaMigreringRepository {
     fun hentMigreringsutvalg(
         sakId: Int? = null,
         antall: Int? = null,
+        dev: Boolean = false,
     ): List<ArenaMigreringsutvalg>
 }
