@@ -58,7 +58,7 @@
 |0194881f-942f-7bde-ab16-68ffd19e9a28|Etterlønn beløp|Dummy|Fakta|true|
 |0194881f-9435-72a8-b1ce-9575cbc2a76a|Fastsatt arbeidstid per uke før tap|Verifisert|Fakta|true|
 |0194881f-940b-76ff-acf5-ba7bcb367233|Fødselsdato|Verifisert|Fakta|true|
-|01973a27-d8b3-7ffd-a81a-a3826963b079|Forbrukt egenandel|Dummy|Resultat|true|
+|01973a27-d8b3-7ffd-a81a-a3826963b079|Forbrukt egenandel|Alfa|Resultat|true|
 |0194881f-9433-70e9-a85b-c246150c45d9|Foreldrepenger dagsats|Dummy|Fakta|true|
 |0194881f-9433-70e9-a85b-c246150c45d2|Foreldrepenger etter lovens kapittel 14|Dummy|Fakta|true|
 |0194881f-9444-7a73-a458-0af81c034d87|Forskutterte lønnsgarantimidler i form av dagpenger|Verifisert|Fakta|true|
