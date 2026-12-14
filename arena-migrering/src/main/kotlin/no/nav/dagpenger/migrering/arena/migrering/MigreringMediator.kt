@@ -112,6 +112,16 @@ class MigreringMediator(
         return migrering
     }
 
+    @WithSpan("migrering.start-bulk")
+    fun startMigreringBulk(
+        sakId: Set<Int>,
+        initiertAv: String,
+        simulering: Boolean,
+    ): List<Migrering> {
+        val migreringer = sakId.map { startMigrering(it, initiertAv, simulering) }
+        return migreringer
+    }
+
     @WithSpan("migrering.manglende_opplysninger")
     internal fun håndterManglendeOpplysninger(
         melding: MottattMelding<MigreringManglendeOpplysningerMeldingV1>,

@@ -244,7 +244,7 @@ paths:
           in: path
           required: true
           schema:
-            type: string
+            type: integer
       tags:
         - Arena migrering
       security:
@@ -331,6 +331,37 @@ paths:
           description: Manglende eller ugyldig autentisering
         "403":
           description: Ingen tilgang til personen
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/HttpProblem"
+
+  /arena/migrering/sak/bulk:
+    post:
+      summary: Starter migrering av flere saker fra Arena
+      description: |
+        Starter migrering av flere saker fra Arena. Krever saksbehandlergruppe og tilgang til personene i StPeter.
+      tags:
+        - Arena migrering
+      security:
+        - azureAd: [ ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BulkMigreringRequest"
+      responses:
+        "201":
+          description: Migreringene ble startet
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StartMigreringResponse"
+        default:
+          description: Feil ved start av migrering
           content:
             application/problem+json:
               schema:
@@ -827,17 +858,28 @@ components:
     StartMigreringRequest:
       type: object
       properties:
-        migreringsTidspunkt:
-          type: string
-          format: date
-          description: Dato for når migreringen skal kjøres.
         simulering:
           type: boolean
           description: Om migreringen skal kjøres i simuleringsmodus.
-          default: false
+          default: true
       required:
         - simulering
         - migreringsTidspunkt
+
+    BulkMigreringRequest:
+      type: object
+      properties:
+        sakIdListe:
+          type: array
+          items:
+            type: integer
+        simulering:
+          type: boolean
+          description: Om migreringen skal kjøres i simuleringsmodus.
+          default: true
+      required:
+        - simulering
+        - sakIdListe
 
     StartMigreringResponse:
       type: object

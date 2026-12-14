@@ -17,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import no.dagpenger.stpeter.plugin.StPeterPlugin
 import no.dagpenger.stpeter.plugin.objectMapper
+import no.nav.dagpenger.arena.migrering.api.models.BulkMigreringRequest
 import no.nav.dagpenger.arena.migrering.api.models.MigreringsutvalgResponse
 import no.nav.dagpenger.arena.migrering.api.models.OpplysningProdusentResponse
 import no.nav.dagpenger.arena.migrering.api.models.StartMigreringRequest
@@ -77,6 +78,31 @@ internal fun Application.arenaMigreringApi(
                         ),
                     )
                 }
+
+                post("/sak/bulk") {
+                    val bulkMigreringRequest = call.receive<BulkMigreringRequest>()
+                    val migreringer =
+                        migreringMediator.startMigreringBulk(
+                            sakId = bulkMigreringRequest.sakIdListe.toSet(),
+                            initiertAv = call.oidcToken().navIdent(),
+                            simulering = bulkMigreringRequest.simulering,
+                        )
+                    call.respond(
+                        HttpStatusCode.Created,
+                        migreringer.map {
+                            StartMigreringResponse(
+                                sakId = it.sakId,
+                                migreringId = it.migreringId,
+                                simulering = it.simulering,
+                                initiertAv = it.initiertAv,
+                                ident = it.ident,
+                                migreringsTidspunkt = it.migreringTidspunkt,
+                                opprettetTidspunkt = it.opprettet,
+                            )
+                        },
+                    )
+                }
+
                 get("/{migreringId}") {
                     val migreringId =
                         try {
@@ -118,6 +144,7 @@ internal fun Application.arenaMigreringApi(
                         )
                     }
                 }
+
                 get("/{migreringId}/oppdateringer") {
                     val migreringId =
                         try {
@@ -159,7 +186,12 @@ internal fun Application.arenaMigreringApi(
                                                                 put("tidspunkt", it.tidspunkt)
                                                                 put("opprinnelse", it.opprinnelse)
                                                                 if (statusEndret) {
-                                                                    put("status", objectMapper.readTree(it.data).required("status"))
+                                                                    put(
+                                                                        "status",
+                                                                        objectMapper
+                                                                            .readTree(it.data)
+                                                                            .required("status"),
+                                                                    )
                                                                 }
                                                             },
                                                         ),
@@ -171,6 +203,7 @@ internal fun Application.arenaMigreringApi(
                         )
                     }
                 }
+
                 get("/hendelse/{hendelseId}") {
                     val hendelseId =
                         try {
@@ -199,6 +232,7 @@ internal fun Application.arenaMigreringApi(
                         )
                     }
                 }
+
                 get("/melding/{meldingId}/raw") {
                     val meldingId =
                         try {

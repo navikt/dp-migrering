@@ -607,6 +607,65 @@ class ArenaMigreringApiSpec :
                 }
             }
         }
+
+        "skal starte bulk migrering for flere saksIder" {
+            val mediator = mockk<MigreringMediator>()
+            val sakIdListe = listOf(12345, 67890)
+            val initiertAv = "Z999999"
+            val simulering = false
+            val migreringer =
+                sakIdListe.map { sakId ->
+                    Migrering(
+                        ident = "12345678901",
+                        sakId = sakId,
+                        initiertAv = initiertAv,
+                        migreringTidspunkt = LocalDate.of(2026, 11, 6),
+                        simulering = simulering,
+                    )
+                }
+            coEvery {
+                mediator.startMigreringBulk(
+                    sakId = sakIdListe.toSet(),
+                    initiertAv = initiertAv,
+                    simulering = simulering,
+                )
+            } returns migreringer
+
+            withMockAuthServerAndTestApplication(mediator) {
+                val response =
+                    autentisert(
+                        httpMethod = HttpMethod.Post,
+                        endepunkt = "/arena/migrering/sak/bulk",
+                        //language=json
+                        body =
+                            """
+                            {
+                              "sakIdListe": [${sakIdListe.joinToString(",")}],
+                              "simulering": $simulering
+                            }
+                            """.trimIndent(),
+                    )
+
+                response.status shouldBe HttpStatusCode.Created
+                val body = response.body<List<StartMigreringResponse>>()
+                body.size shouldBe migreringer.size
+                body.zip(migreringer).forEach { (responseMigrering, forventet) ->
+                    responseMigrering.sakId shouldBe forventet.sakId
+                    responseMigrering.ident shouldBe forventet.ident
+                    responseMigrering.initiertAv shouldBe forventet.initiertAv
+                    responseMigrering.simulering shouldBe forventet.simulering
+                    responseMigrering.migreringsTidspunkt shouldBe forventet.migreringTidspunkt
+                }
+            }
+
+            coVerify(exactly = 1) {
+                mediator.startMigreringBulk(
+                    sakId = sakIdListe.toSet(),
+                    initiertAv = initiertAv,
+                    simulering = simulering,
+                )
+            }
+        }
     })
 
 private fun sseMigrering() =
