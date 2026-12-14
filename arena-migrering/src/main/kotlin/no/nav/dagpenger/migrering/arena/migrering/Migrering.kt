@@ -8,6 +8,7 @@ import java.util.UUID
 data class Migrering(
     val migreringId: UUID = UUIDv7.ny(),
     val ident: String,
+    val personId: Int,
     val sakId: Int,
     val behandlingId: UUID? = null,
     val initiertAv: String,

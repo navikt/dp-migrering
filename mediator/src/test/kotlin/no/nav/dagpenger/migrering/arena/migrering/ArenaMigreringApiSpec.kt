@@ -54,6 +54,7 @@ class ArenaMigreringApiSpec :
                 val mediator = mockk<MigreringMediator>()
                 val migrering =
                     Migrering(
+                        personId = 123456,
                         migreringId = UUID.fromString("0194881f-9428-74d5-b160-f63a4c61a24e"),
                         ident = "12345678901",
                         sakId = 15603478,
@@ -88,6 +89,7 @@ class ArenaMigreringApiSpec :
                     response.status shouldBe HttpStatusCode.Created
                     val body = response.body<StartMigreringResponse>()
                     body.sakId shouldBe migrering.sakId
+                    body.personId shouldBe migrering.personId
                     body.migreringId shouldBe migrering.migreringId
                     body.simulering shouldBe simulering
                     body.initiertAv shouldBe migrering.initiertAv
@@ -144,6 +146,7 @@ class ArenaMigreringApiSpec :
             val stPeter = mockk<StPeterPlugin>()
             val migrering =
                 Migrering(
+                    personId = 123456,
                     migreringId = UUID.fromString("0194881f-9428-74d5-b160-f63a4c61a24e"),
                     ident = "12345678901",
                     sakId = 15603478,
@@ -273,6 +276,7 @@ class ArenaMigreringApiSpec :
             val stPeter = mockk<StPeterPlugin>()
             val migrering =
                 Migrering(
+                    personId = 123456,
                     migreringId = UUID.fromString("0194881f-9428-74d5-b160-f63a4c61a24e"),
                     ident = "12345678901",
                     sakId = 15603478,
@@ -615,6 +619,7 @@ class ArenaMigreringApiSpec :
             val migreringer =
                 sakIdListe.map { sakId ->
                     Migrering(
+                        personId = sakId + 1000,
                         ident = "12345678901",
                         sakId = sakId,
                         initiertAv = initiertAv,
@@ -650,6 +655,7 @@ class ArenaMigreringApiSpec :
                 body.size shouldBe migreringer.size
                 body.zip(migreringer).forEach { (responseMigrering, forventet) ->
                     responseMigrering.sakId shouldBe forventet.sakId
+                    responseMigrering.personId shouldBe forventet.personId
                     responseMigrering.ident shouldBe forventet.ident
                     responseMigrering.initiertAv shouldBe forventet.initiertAv
                     responseMigrering.simulering shouldBe forventet.simulering
@@ -669,6 +675,7 @@ class ArenaMigreringApiSpec :
 
 private fun sseMigrering() =
     Migrering(
+        personId = 123456,
         ident = "12345678901",
         sakId = 12345,
         initiertAv = "Z999999",

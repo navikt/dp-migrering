@@ -1,5 +1,6 @@
 package no.nav.dagpenger.migrering.arena.migrering
 
+import com.github.navikt.tbd_libs.rapids_and_rivers.toUUID
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCallPipeline
@@ -18,6 +19,7 @@ import kotlinx.coroutines.withContext
 import no.dagpenger.stpeter.plugin.StPeterPlugin
 import no.dagpenger.stpeter.plugin.objectMapper
 import no.nav.dagpenger.arena.migrering.api.models.BulkMigreringRequest
+import no.nav.dagpenger.arena.migrering.api.models.BulkMigreringResponse
 import no.nav.dagpenger.arena.migrering.api.models.MigreringsutvalgResponse
 import no.nav.dagpenger.arena.migrering.api.models.OpplysningProdusentResponse
 import no.nav.dagpenger.arena.migrering.api.models.StartMigreringRequest
@@ -35,6 +37,33 @@ import no.nav.dagpenger.migrering.arena.migrering.opplysninger.Opplysninger.prod
 import no.nav.dagpenger.migrering.konfigurasjon.Feature
 import no.nav.dagpenger.migrering.konfigurasjon.unleash
 import java.util.UUID
+
+internal fun Migrering.tilResponse(): StartMigreringResponse =
+    StartMigreringResponse(
+        migreringId = migreringId,
+        sakId = sakId,
+        personId = personId,
+        ident = ident,
+        initiertAv = initiertAv,
+        simulering = simulering,
+        migreringsTidspunkt = migreringTidspunkt,
+        opprettetTidspunkt = opprettet,
+        status =
+            when (status) {
+                Migrering.Status.Startet -> StartMigreringResponseStatus.STARTET
+                Migrering.Status.Bekreftet -> StartMigreringResponseStatus.BEKREFTET
+                Migrering.Status.Avbrutt -> StartMigreringResponseStatus.AVBRUTT
+                Migrering.Status.Ukjent -> StartMigreringResponseStatus.UKJENT
+            },
+    )
+
+internal fun BulkMigrering.tilResponse(): BulkMigreringResponse =
+    BulkMigreringResponse(
+        id = id,
+        opprettetTidspunkt = opprettet,
+        initiertAv = initiertAv,
+        simulering = simulering,
+    )
 
 internal fun Application.arenaMigreringApi(
     migreringMediator: MigreringMediator,
@@ -67,15 +96,7 @@ internal fun Application.arenaMigreringApi(
                         )
                     call.respond(
                         HttpStatusCode.Created,
-                        StartMigreringResponse(
-                            sakId = sakId,
-                            migreringId = migrering.migreringId,
-                            simulering = migrering.simulering,
-                            initiertAv = migrering.initiertAv,
-                            ident = migrering.ident,
-                            migreringsTidspunkt = migrering.migreringTidspunkt,
-                            opprettetTidspunkt = migrering.opprettet,
-                        ),
+                        migrering.tilResponse(),
                     )
                 }
 
@@ -89,25 +110,32 @@ internal fun Application.arenaMigreringApi(
                         )
                     call.respond(
                         HttpStatusCode.Created,
-                        migreringer.map {
-                            StartMigreringResponse(
-                                sakId = it.sakId,
-                                migreringId = it.migreringId,
-                                simulering = it.simulering,
-                                initiertAv = it.initiertAv,
-                                ident = it.ident,
-                                migreringsTidspunkt = it.migreringTidspunkt,
-                                opprettetTidspunkt = it.opprettet,
-                                status =
-                                    when (it.status) {
-                                        Migrering.Status.Startet -> StartMigreringResponseStatus.STARTET
-                                        Migrering.Status.Bekreftet -> StartMigreringResponseStatus.BEKREFTET
-                                        Migrering.Status.Avbrutt -> StartMigreringResponseStatus.AVBRUTT
-                                        Migrering.Status.Ukjent -> StartMigreringResponseStatus.UKJENT
-                                    },
-                            )
-                        },
+                        migreringer.map(Migrering::tilResponse),
                     )
+                }
+
+                get("/sak/bulk") {
+                    val limit = call.request.queryParameters["limit"]?.toIntOrNull() ?: 50
+
+                    migreringMediator.hentBulkMigreringer(limit).let { bulkMigreringer ->
+                        call.respond(
+                            HttpStatusCode.OK,
+                            bulkMigreringer.map(BulkMigrering::tilResponse),
+                        )
+                    }
+                }
+
+                get("/sak/bulk/{bulkMigreringId}") {
+                    val bulkMigreringId =
+                        call.parameters["bulkMigreringId"]?.toUUID()
+                            ?: throw BadRequestException("bulkMigreringId mangler")
+
+                    migreringMediator.hentMigreringerForBulk(bulkMigreringId).let { migreringer ->
+                        call.respond(
+                            HttpStatusCode.OK,
+                            migreringer.map(Migrering::tilResponse),
+                        )
+                    }
                 }
 
                 get("/{migreringId}") {
@@ -132,22 +160,7 @@ internal fun Application.arenaMigreringApi(
                     ) {
                         call.respond(
                             HttpStatusCode.OK,
-                            StartMigreringResponse(
-                                sakId = migrering.sakId,
-                                migreringId = migrering.migreringId,
-                                simulering = migrering.simulering,
-                                initiertAv = migrering.initiertAv,
-                                ident = migrering.ident,
-                                migreringsTidspunkt = migrering.migreringTidspunkt,
-                                opprettetTidspunkt = migrering.opprettet,
-                                status =
-                                    when (migrering.status) {
-                                        Migrering.Status.Startet -> StartMigreringResponseStatus.STARTET
-                                        Migrering.Status.Bekreftet -> StartMigreringResponseStatus.BEKREFTET
-                                        Migrering.Status.Avbrutt -> StartMigreringResponseStatus.AVBRUTT
-                                        Migrering.Status.Ukjent -> StartMigreringResponseStatus.UKJENT
-                                    },
-                            ),
+                            migrering.tilResponse(),
                         )
                     }
                 }
@@ -283,24 +296,7 @@ internal fun Application.arenaMigreringApi(
                     ) {
                         call.respond(
                             HttpStatusCode.OK,
-                            migreringer.map {
-                                StartMigreringResponse(
-                                    migreringId = it.migreringId,
-                                    sakId = it.sakId,
-                                    ident = it.ident,
-                                    initiertAv = it.initiertAv,
-                                    simulering = it.simulering,
-                                    migreringsTidspunkt = it.migreringTidspunkt,
-                                    opprettetTidspunkt = it.opprettet,
-                                    status =
-                                        when (it.status) {
-                                            Migrering.Status.Startet -> StartMigreringResponseStatus.STARTET
-                                            Migrering.Status.Bekreftet -> StartMigreringResponseStatus.BEKREFTET
-                                            Migrering.Status.Avbrutt -> StartMigreringResponseStatus.AVBRUTT
-                                            Migrering.Status.Ukjent -> StartMigreringResponseStatus.UKJENT
-                                        },
-                                )
-                            },
+                            migreringer.map(Migrering::tilResponse),
                         )
                     }
                 }

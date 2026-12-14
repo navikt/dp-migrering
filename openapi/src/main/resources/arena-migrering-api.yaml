@@ -389,18 +389,54 @@ paths:
               description: Bulk migreringene ble funnet
               content:
                   application/json:
-                  schema:
+                    schema:
                       type: array
                       items:
-                      $ref: "#/components/schemas/BulkMigreringResponse"
+                        $ref: "#/components/schemas/BulkMigreringResponse"
             "401":
               description: Manglende eller ugyldig autentisering
             "403":
               description: Ingen tilgang til personene
               content:
                   application/problem+json:
-                  schema:
+                    schema:
                       $ref: "#/components/schemas/HttpProblem"
+
+  /arena/migrering/sak/bulk/{bulkMigreringId}:
+    get:
+        summary: Henter migreringer for bulk.
+        description: |
+            Henter migreringer for bulk.
+        tags:
+            - Arena migrering
+        security:
+            - azureAd: [ ]
+        parameters:
+            - name: bulkMigreringId
+              in: path
+              required: true
+              schema:
+                type: string
+                format: uuid
+        responses:
+            "200":
+              description: Bulk migreringen ble funnet
+              content:
+                  application/json:
+                    schema:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/StartMigreringResponse"
+            "401":
+              description: Manglende eller ugyldig autentisering
+            "403":
+              description: Ingen tilgang til personene
+              content:
+                  application/problem+json:
+                    schema:
+                      $ref: "#/components/schemas/HttpProblem"
+
+
   /arena/migrering/opplysning-produsent:
     get:
       summary: Henter all opplysningsprodusenter.
@@ -934,6 +970,8 @@ components:
           description: Fødselsnummer eller D-nummer til en person. Må være 11 siffer.
           type: string
           pattern: "^[0-9]{11}$"
+        personId:
+          type: integer
         migreringsTidspunkt:
           type: string
           format: date
@@ -952,6 +990,7 @@ components:
         - migreringId
         - initiertAv
         - ident
+        - personId
         - simulering
 
     MigreringsutvalgResponse:
@@ -1012,15 +1051,10 @@ components:
           default: false
         initiertAv:
           type: string
-        migreringer:
-          type: array
-          items:
-            $ref: '#/components/schemas/StartMigreringResponse'
       required:
         - id
         - opprettetTidspunkt
         - initiertAv
-        - migreringer
         - simulering
 
     HttpProblem:

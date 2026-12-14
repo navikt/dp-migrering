@@ -15,6 +15,8 @@ interface MigreringRepository {
 
     fun hentBulkMigreringer(limit: Int = 25): List<BulkMigrering>
 
+    fun hentMigreringerForBulk(bulkMigreringId: UUID): List<Migrering>
+
     fun purgeSimuleringMigreringer(olderThan: LocalDateTime): Int
 
     fun lagreOpplysninger(

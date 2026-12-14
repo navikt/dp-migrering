@@ -107,17 +107,15 @@ class MigreringMediator(
         initiertAv: String,
         simulering: Boolean,
     ): Migrering {
-        val migreringsTidspunkt =
-            (
-                hentMigreringsutvalgForSak(sakId)
-                    ?: throw IllegalStateException("Sak $sakId kan ikke migreres.")
-            ).migreringsDato
+        val migreringsutvalg =
+            hentMigreringsutvalgForSak(sakId) ?: throw IllegalStateException("Sak $sakId kan ikke migreres.")
         return Migrering(
+            personId = migreringsutvalg.personId,
             sakId = sakId,
             ident = arenaMigreringRepository.hentIdentForSak(sakId),
             initiertAv = initiertAv,
             simulering = simulering,
-            migreringTidspunkt = migreringsTidspunkt,
+            migreringTidspunkt = migreringsutvalg.migreringsDato,
         )
     }
 
@@ -543,6 +541,10 @@ class MigreringMediator(
     fun hentMigreringMelding(meldingId: UUID): JsonMessage? = migreringRepository.hentMigreringMelding(meldingId)
 
     fun hentMigreringerForSak(sakId: Int): List<Migrering> = migreringRepository.hentMigreringerForSak(sakId)
+
+    fun hentBulkMigreringer(limit: Int): List<BulkMigrering> = migreringRepository.hentBulkMigreringer(limit)
+
+    fun hentMigreringerForBulk(bulkMigreringId: UUID): List<Migrering> = migreringRepository.hentMigreringerForBulk(bulkMigreringId)
 
     fun hentMigreringsutvalg(antall: Int): List<ArenaMigreringsutvalg> =
         arenaMigreringRepository.hentMigreringsutvalg(antall = antall, dev = isDev)

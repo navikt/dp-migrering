@@ -65,6 +65,7 @@ class MigreringSimuleringResultatMottakSpec :
                 MigreringStartetMeldingV1
                     .fra(
                         Migrering(
+                            personId = 123456,
                             ident = "testident",
                             sakId = 123456,
                             initiertAv = "MIGRERING",

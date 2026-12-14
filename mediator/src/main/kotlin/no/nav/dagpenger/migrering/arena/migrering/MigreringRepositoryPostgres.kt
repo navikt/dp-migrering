@@ -32,7 +32,7 @@ class MigreringRepositoryPostgres(
                     //language=postgresql
                     statement =
                         """
-                        INSERT INTO bulk_migrering (bulk_migrering_id, opprettet, simulering, initiert_av)
+                        INSERT INTO migrering_bulk (bulk_migrering_id, opprettet, simulering, initiert_av)
                         VALUES (:bulk_migrering_id, :opprettet, :simulering, :initiert_av)
                         """.trimIndent(),
                     paramMap =
@@ -58,16 +58,19 @@ class MigreringRepositoryPostgres(
                 statement =
                     """
                     INSERT INTO migrering (
-                        migrering_id, ident, sak_id, initiert_av, opprettet, migrering_tidspunkt, status, simulering, bulk_migrering_id
+                        migrering_id, ident, person_id, sak_id, initiert_av, opprettet,
+                        migrering_tidspunkt, status, simulering, bulk_migrering_id
                     )
                     VALUES (
-                        :migrering_id, :ident, :sak_id, :initiert_av, :opprettet, :migrering_tidspunkt, :status, :simulering, :bulk_migrering_id
+                        :migrering_id, :ident, :person_id, :sak_id, :initiert_av, :opprettet,
+                        :migrering_tidspunkt, :status, :simulering, :bulk_migrering_id
                     )
                     """.trimIndent(),
                 paramMap =
                     mapOf(
                         "migrering_id" to migrering.migreringId,
                         "ident" to migrering.ident,
+                        "person_id" to migrering.personId,
                         "sak_id" to migrering.sakId,
                         "initiert_av" to migrering.initiertAv,
                         "opprettet" to migrering.opprettet,
@@ -89,6 +92,7 @@ class MigreringRepositoryPostgres(
                         """
                         SELECT migrering_id,
                                ident,
+                               person_id,
                                sak_id,
                                initiert_av,
                                opprettet,
@@ -115,11 +119,11 @@ class MigreringRepositoryPostgres(
                             """
                             SELECT b.bulk_migrering_id, b.opprettet AS bulk_opprettet,
                                    b.simulering AS bulk_simulering, b.initiert_av AS bulk_initiert_av,
-                                   m.migrering_id, m.ident, m.sak_id, m.initiert_av, m.opprettet,
+                                   m.migrering_id, m.ident, m.person_id, m.sak_id, m.initiert_av, m.opprettet,
                                    m.migrering_tidspunkt, m.status, m.behandling_id, m.simulering
                             FROM (
                                 SELECT bulk_migrering_id, opprettet, simulering, initiert_av
-                                FROM bulk_migrering
+                                FROM migrering_bulk
                                 ORDER BY opprettet DESC, bulk_migrering_id DESC
                                 LIMIT :limit
                             ) b
@@ -146,6 +150,33 @@ class MigreringRepositoryPostgres(
                 .map { (bulk, migreringer) -> bulk.copy(migreringer = migreringer.filterNotNull()) }
         }
     }
+
+    override fun hentMigreringerForBulk(bulkMigreringId: UUID): List<Migrering> =
+        databaseSession.session { session ->
+            val rader =
+                session.run(
+                    queryOf(
+                        //language=postgresql
+                        statement =
+                            """
+                            SELECT m.migrering_id, m.ident, m.person_id, m.sak_id, m.initiert_av, m.opprettet,
+                                   m.migrering_tidspunkt, m.status, m.behandling_id, m.simulering
+                            FROM migrering_bulk b
+                            LEFT JOIN migrering m ON m.bulk_migrering_id = b.bulk_migrering_id
+                            WHERE b.bulk_migrering_id = :bulk_migrering_id
+                            ORDER BY m.opprettet, m.migrering_id
+                            """.trimIndent(),
+                        paramMap = mapOf("bulk_migrering_id" to bulkMigreringId),
+                    ).map { row ->
+                        listOfNotNull(
+                            row.uuidOrNull("migrering_id")?.let {
+                                row.tilMigrering().copy(behandlingId = row.uuidOrNull("behandling_id"))
+                            },
+                        )
+                    }.asList,
+                )
+            if (rader.isEmpty()) emptyList() else rader.flatten()
+        }
 
     override fun purgeSimuleringMigreringer(olderThan: LocalDateTime): Int =
         databaseSession.session { session ->
@@ -190,7 +221,7 @@ class MigreringRepositoryPostgres(
                         //language=postgresql
                         statement =
                             """
-                            DELETE FROM bulk_migrering b
+                            DELETE FROM migrering_bulk b
                             WHERE b.simulering IS TRUE AND b.opprettet < :older_than
                               AND NOT EXISTS (
                                   SELECT 1 FROM migrering m WHERE m.bulk_migrering_id = b.bulk_migrering_id
@@ -578,6 +609,7 @@ class MigreringRepositoryPostgres(
                         """
                         SELECT migrering_id,
                                ident,
+                               person_id,
                                sak_id,
                                initiert_av,
                                opprettet,
@@ -597,6 +629,7 @@ class MigreringRepositoryPostgres(
         Migrering(
             migreringId = uuid("migrering_id"),
             ident = string("ident"),
+            personId = int("person_id"),
             sakId = int("sak_id"),
             initiertAv = string("initiert_av"),
             opprettet = localDateTime("opprettet"),

@@ -247,6 +247,7 @@ private class StartMigreringTest(
 
     private val migrering =
         Migrering(
+            personId = 123456,
             migreringId = UUID.randomUUID(),
             ident = "testident",
             sakId = 12345,
@@ -268,6 +269,7 @@ private class StartMigreringTest(
             MigreringStartetMeldingV1
                 .fra(
                     Migrering(
+                        personId = 123456,
                         migreringId = UUID.randomUUID(),
                         ident = "testident",
                         sakId = 12345,

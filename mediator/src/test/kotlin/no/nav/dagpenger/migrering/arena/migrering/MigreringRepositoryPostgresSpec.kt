@@ -56,7 +56,7 @@ class MigreringRepositoryPostgresSpec :
             dataSource.value.connection.use { connection ->
                 connection.createStatement().use { statement ->
                     statement.executeUpdate(
-                        "TRUNCATE TABLE migrering_melding, migrering_hendelse, migrering_opplysninger, migrering, bulk_migrering",
+                        "TRUNCATE TABLE migrering_melding, migrering_hendelse, migrering_opplysninger, migrering, migrering_bulk",
                     )
                 }
             }
@@ -111,6 +111,7 @@ class MigreringRepositoryPostgresSpec :
             hentetMigrering.shouldNotBeNull()
             hentetMigrering.migreringId shouldBe migrering.migreringId
             hentetMigrering.ident shouldBe migrering.ident
+            hentetMigrering.personId shouldBe migrering.personId
             hentetMigrering.sakId shouldBe migrering.sakId
             hentetMigrering.initiertAv shouldBe migrering.initiertAv
             hentetMigrering.opprettet.shouldNotBeNull()
@@ -135,7 +136,7 @@ class MigreringRepositoryPostgresSpec :
 
             databaseSession.session { session ->
                 session.run(
-                    queryOf("SELECT bulk_migrering_id, opprettet, simulering FROM bulk_migrering")
+                    queryOf("SELECT bulk_migrering_id, opprettet, simulering FROM migrering_bulk")
                         .map { Triple(it.uuid("bulk_migrering_id"), it.localDateTime("opprettet"), it.boolean("simulering")) }
                         .asSingle,
                 ) shouldBe Triple(bulk.id, bulk.opprettet, bulk.simulering)
@@ -160,7 +161,7 @@ class MigreringRepositoryPostgresSpec :
             repository.hentMigrering(ny.migreringId) shouldBe null
             databaseSession.session { session ->
                 session.run(
-                    queryOf("SELECT bulk_migrering_id FROM bulk_migrering")
+                    queryOf("SELECT bulk_migrering_id FROM migrering_bulk")
                         .map { it.uuid("bulk_migrering_id") }
                         .asList,
                 ) shouldBe emptyList()
@@ -187,6 +188,9 @@ class MigreringRepositoryPostgresSpec :
 
             repository.hentBulkMigreringer(limit = 1) shouldBe listOf(forventet)
             repository.hentBulkMigreringer() shouldBe listOf(forventet, eldre)
+            repository.hentMigreringerForBulk(nyeste.id) shouldBe forventet.migreringer
+            repository.hentMigreringerForBulk(eldre.id) shouldBe emptyList()
+            repository.hentMigreringerForBulk(UUID.randomUUID()) shouldBe emptyList()
         }
 
         "sletter gamle simuleringer, tilhørende data og gamle tomme simuleringsbulker" {
@@ -739,6 +743,7 @@ class MigreringRepositoryPostgresSpec :
 
 private fun nyMigrering() =
     Migrering(
+        personId = 123456,
         ident = "12345678987",
         sakId = 12345,
         initiertAv = "testbruker",

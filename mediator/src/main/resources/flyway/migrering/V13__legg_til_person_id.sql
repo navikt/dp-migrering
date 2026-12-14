@@ -1,0 +1,2 @@
+ALTER TABLE migrering
+    ADD COLUMN person_id INTEGER NOT NULL;

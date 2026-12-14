@@ -1,4 +1,4 @@
-CREATE TABLE bulk_migrering
+CREATE TABLE migrering_bulk
 (
     bulk_migrering_id UUID PRIMARY KEY,
     opprettet         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -7,7 +7,7 @@ CREATE TABLE bulk_migrering
 );
 
 ALTER TABLE migrering
-    ADD COLUMN bulk_migrering_id UUID REFERENCES bulk_migrering (bulk_migrering_id);
+    ADD COLUMN bulk_migrering_id UUID REFERENCES migrering_bulk (bulk_migrering_id);
 
 CREATE INDEX migrering_bulk_migrering_id_idx
     ON migrering (bulk_migrering_id)
