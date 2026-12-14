@@ -522,7 +522,7 @@ class MigreringMediator(
         arenaMigreringRepository.hentMigreringsutvalg(antall = antall, dev = isDev)
 
     fun hentMigreringsutvalgForSak(sakId: Int): ArenaMigreringsutvalg? =
-        arenaMigreringRepository.hentMigreringsutvalg(sakId = sakId).firstOrNull()
+        arenaMigreringRepository.hentMigreringsutvalg(sakId = sakId, dev = isDev).firstOrNull()
 }
 
 internal fun OpplysningsverdiDTO.tilRespons(): TypetOpplysningVerdi = objectMapper.convertValue(this, TypetOpplysningVerdi::class.java)
