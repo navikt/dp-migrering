@@ -525,7 +525,7 @@ class ArenaMigreringOracleRepository(
         val parametere =
             buildMap {
                 if (sakId != null) put("sakId", sakId)
-                put("antall", antall ?: 50_000)
+                put("antall", antall ?: 50)
             }
         val devFilter =
             if (dev) {
