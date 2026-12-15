@@ -32,7 +32,6 @@ import no.nav.dagpenger.migrering.api.sse.SseInnslag
 import no.nav.dagpenger.migrering.api.sse.SseKilde
 import no.nav.dagpenger.migrering.api.sse.opprettSseStream
 import no.nav.dagpenger.migrering.api.sse.sseCursorEller
-import no.nav.dagpenger.migrering.api.token
 import no.nav.dagpenger.migrering.arena.innsyn.hentEllerAvvisVedIkkeFunnet
 import no.nav.dagpenger.migrering.arena.migrering.opplysninger.Opplysninger.produsenter
 import no.nav.dagpenger.migrering.konfigurasjon.Feature
@@ -161,16 +160,16 @@ internal fun Application.arenaMigreringApi(
                             }
                         }
 
-                    stPeter.vedTilgangTilPerson(
-                        ident = migrering.ident,
-                        token = call.token(),
-                        originRoute = "/arena/migrering/{migreringId}",
-                    ) {
-                        call.respond(
-                            HttpStatusCode.OK,
-                            migrering.tilResponse(),
-                        )
-                    }
+//                    stPeter.vedTilgangTilPerson(
+//                        ident = migrering.ident,
+//                        token = call.token(),
+//                        originRoute = "/arena/migrering/{migreringId}",
+//                    ) {
+                    call.respond(
+                        HttpStatusCode.OK,
+                        migrering.tilResponse(),
+                    )
+//                    }
                 }
 
                 get("/{migreringId}/oppdateringer") {
@@ -189,47 +188,47 @@ internal fun Application.arenaMigreringApi(
                             }
                         }
                     val token = call.oidcToken()
-                    stPeter.vedTilgangTilPerson(
-                        ident = migrering.ident,
-                        token = call.token(),
-                        originRoute = "/arena/migrering/{migreringId}/oppdateringer",
-                    ) {
-                        call.opprettSseStream(
-                            kilde =
-                                SseKilde(
-                                    defaultCursor = { cursor },
-                                    hentInnslag = { lastEventId ->
-                                        migreringMediator
-                                            .hentOppdateringer(migreringId, lastEventId, limit = 1)
-                                            .map {
-                                                val statusEndret = it.hendelse == MIGRERING_STATUS_ENDRET
-                                                SseInnslag(
-                                                    id = it.id,
-                                                    event = if (statusEndret) MIGRERING_STATUS_ENDRET else "message",
-                                                    data =
-                                                        objectMapper.writeValueAsString(
-                                                            buildMap {
-                                                                put("id", it.id)
-                                                                put("hendelse", it.hendelse)
-                                                                put("tidspunkt", it.tidspunkt)
-                                                                put("opprinnelse", it.opprinnelse)
-                                                                if (statusEndret) {
-                                                                    put(
-                                                                        "status",
-                                                                        objectMapper
-                                                                            .readTree(it.data)
-                                                                            .required("status"),
-                                                                    )
-                                                                }
-                                                            },
-                                                        ),
-                                                )
-                                            }
-                                    },
-                                ),
-                            erAutentisert = token::isNotExpired,
-                        )
-                    }
+//                    stPeter.vedTilgangTilPerson(
+//                        ident = migrering.ident,
+//                        token = call.token(),
+//                        originRoute = "/arena/migrering/{migreringId}/oppdateringer",
+//                    ) {
+                    call.opprettSseStream(
+                        kilde =
+                            SseKilde(
+                                defaultCursor = { cursor },
+                                hentInnslag = { lastEventId ->
+                                    migreringMediator
+                                        .hentOppdateringer(migreringId, lastEventId, limit = 1)
+                                        .map {
+                                            val statusEndret = it.hendelse == MIGRERING_STATUS_ENDRET
+                                            SseInnslag(
+                                                id = it.id,
+                                                event = if (statusEndret) MIGRERING_STATUS_ENDRET else "message",
+                                                data =
+                                                    objectMapper.writeValueAsString(
+                                                        buildMap {
+                                                            put("id", it.id)
+                                                            put("hendelse", it.hendelse)
+                                                            put("tidspunkt", it.tidspunkt)
+                                                            put("opprinnelse", it.opprinnelse)
+                                                            if (statusEndret) {
+                                                                put(
+                                                                    "status",
+                                                                    objectMapper
+                                                                        .readTree(it.data)
+                                                                        .required("status"),
+                                                                )
+                                                            }
+                                                        },
+                                                    ),
+                                            )
+                                        }
+                                },
+                            ),
+                        erAutentisert = token::isNotExpired,
+                    )
+//                    }
                 }
 
                 get("/hendelse/{hendelseId}") {
@@ -249,16 +248,16 @@ internal fun Application.arenaMigreringApi(
                             }
                         }
 
-                    stPeter.vedTilgangTilPerson(
-                        ident = ident,
-                        token = call.token(),
-                        originRoute = "/arena/migrering/hendelse/{hendelseId}",
-                    ) {
-                        call.respond(
-                            HttpStatusCode.OK,
-                            migreringHendelse,
-                        )
-                    }
+//                    stPeter.vedTilgangTilPerson(
+//                        ident = ident,
+//                        token = call.token(),
+//                        originRoute = "/arena/migrering/hendelse/{hendelseId}",
+//                    ) {
+                    call.respond(
+                        HttpStatusCode.OK,
+                        migreringHendelse,
+                    )
+//                    }
                 }
 
                 get("/melding/{meldingId}/raw") {
@@ -297,16 +296,16 @@ internal fun Application.arenaMigreringApi(
                         return@get
                     }
 
-                    stPeter.vedTilgangTilPerson(
-                        ident = migreringer.first().ident,
-                        token = call.token(),
-                        originRoute = "/arena/migrering/sak/{sakId}",
-                    ) {
-                        call.respond(
-                            HttpStatusCode.OK,
-                            migreringer.map(Migrering::tilResponse),
-                        )
-                    }
+//                    stPeter.vedTilgangTilPerson(
+//                        ident = migreringer.first().ident,
+//                        token = call.token(),
+//                        originRoute = "/arena/migrering/sak/{sakId}",
+//                    ) {
+                    call.respond(
+                        HttpStatusCode.OK,
+                        migreringer.map(Migrering::tilResponse),
+                    )
+//                    }
                 }
 
                 get("/sak/{sakId}/utvalg") {
