@@ -45,6 +45,8 @@ spec:
       value: -XX:+UseParallelGC -XX:MaxRAMPercentage=50.0 -XX:ActiveProcessorCount=4
     - name: GRUPPER_SAKSBEHANDLER
       value: "{{azure.grupper.saksbehandler}}"
+    - name: GRUPPER_LES
+      value: "{{azure.grupper.les}}"
     - name: STPETER_URL
       value: "{{stpeter.url}}"
     - name: STPETER_SCOPE
@@ -68,9 +70,11 @@ spec:
     application:
       enabled: true
       tenant: "{{azure.tenant}}"
+      allowAllUsers: false
       claims:
         groups:
           - id: "{{azure.grupper.saksbehandler}}"
+          - id: "{{azure.grupper.les}}"
   gcp:
     sqlInstances:
       - type: POSTGRES_18

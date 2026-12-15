@@ -64,6 +64,7 @@ object TestApplication {
     internal const val AZUREAD_ISSUER_ID = "azureAd"
     internal const val CLIENT_ID = "dp-arena-innsyn"
     internal const val SAKSBEHANDLER_GRUPPE = "dagpenger-saksbehandler"
+    internal const val LES_GRUPPE = "dagpenger-les"
 
     internal val mockOAuth2Server: StPeterWithOAuthMock by lazy {
         StPeterWithOAuthMock().also { server ->
@@ -74,7 +75,8 @@ object TestApplication {
         AuthFactory(
             ConfigurationMap(
                 mapOf(
-                    Configuration.Grupper.saksbehandler.name to "dagpenger-saksbehandler",
+                    Configuration.Grupper.saksbehandler.name to SAKSBEHANDLER_GRUPPE,
+                    Configuration.Grupper.les.name to LES_GRUPPE,
                     // Configuration.Maskintilgang.navn.name to oppsett,
                     azure_app.client_id.name to CLIENT_ID,
                     azure_app.well_known_url.name to "${mockOAuth2Server.config()["AZURE_APP_WELL_KNOWN_URL"]}",

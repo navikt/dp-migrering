@@ -51,8 +51,12 @@ class ArenaMigreringApiSpec :
             skruAvFeatures()
         }
 
-        listOf(false, true).forEach { simulering ->
-            "skal kunne starte migrering for sak med simulering=$simulering" {
+        listOf(
+            TestApplication.SAKSBEHANDLER_GRUPPE to false,
+            TestApplication.SAKSBEHANDLER_GRUPPE to true,
+            TestApplication.LES_GRUPPE to false,
+        ).forEach { (gruppe, simulering) ->
+            "skal kunne starte migrering med kun $gruppe og simulering=$simulering" {
                 val mediator = mockk<MigreringMediator>()
                 val migrering =
                     Migrering(
@@ -78,6 +82,7 @@ class ArenaMigreringApiSpec :
                         autentisert(
                             httpMethod = HttpMethod.Post,
                             endepunkt = "/arena/migrering/sak/${migrering.sakId}",
+                            adgrupper = listOf(gruppe),
                             //language=json
                             body =
                                 """
@@ -106,6 +111,29 @@ class ArenaMigreringApiSpec :
                         simulering = simulering,
                     )
                 }
+            }
+        }
+
+        mapOf(
+            "ingen grupper" to emptyList(),
+            "kun en annen gruppe" to listOf("annen-gruppe"),
+        ).forEach { (medlemskap, grupper) ->
+            "skal ikke starte migrering med gyldig token og $medlemskap" {
+                val mediator = mockk<MigreringMediator>()
+
+                withMockAuthServerAndTestApplication(mediator) {
+                    val response =
+                        autentisert(
+                            httpMethod = HttpMethod.Post,
+                            endepunkt = "/arena/migrering/sak/15603478",
+                            body = """{"simulering": false}""",
+                            adgrupper = grupper,
+                        )
+
+                    response.status shouldBe HttpStatusCode.Unauthorized
+                }
+
+                verify { mediator wasNot Called }
             }
         }
 

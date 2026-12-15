@@ -14,7 +14,7 @@ import io.ktor.http.ContentType
 import io.ktor.serialization.jackson3.JacksonConverter
 import io.ktor.server.auth.jwt.JWTAuthenticationProvider
 import kotlinx.coroutines.runBlocking
-import no.nav.dagpenger.mediator.api.auth.validering.autoriser
+import no.nav.dagpenger.migrering.api.auth.validering.autoriser
 import no.nav.dagpenger.migrering.konfigurasjon.Configuration
 import no.nav.dagpenger.migrering.objectMapper
 import java.net.URI
@@ -37,7 +37,9 @@ class AuthFactory(
     }
 
     fun JWTAuthenticationProvider.Config.azureAd() {
-        val saksbehandlerGruppe = properties[Configuration.Grupper.saksbehandler]
+        val saksbehandlerGruppe =
+            listOf(properties[Configuration.Grupper.saksbehandler]) +
+                listOf(properties[Configuration.Grupper.les])
         // Maskintilgang (M2M / idtyp=app) er bevisst ikke støttet ennå: apperMedTilgang er tom liste,
         // så alle maskintokens avvises (fail-closed). Ikke fyll denne listen uten en gjennomgått
         // og reviewet allow-list konfigurert via egen property group.

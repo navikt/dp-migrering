@@ -32,30 +32,32 @@ class ArenaInnsynApiAuthSpec :
             }
         }
 
-        "kall på sakId uten saksbehandlergruppe i claim skal returnere 401" {
-
-            withMockAuthServerAndTestApplication {
-                autentisert(
-                    endepunkt = "/arena/innsyn/sak/15603478/detaljert",
-                    token =
-                        testAzureAdToken(
-                            ADGrupper = emptyList(),
-                            navIdent = "Z999999",
-                        ),
-                ).apply {
-                    status shouldBe HttpStatusCode.Unauthorized
+        mapOf(
+            "ingen grupper" to emptyList(),
+            "kun en annen gruppe" to listOf("annen-gruppe"),
+        ).forEach { (medlemskap, grupper) ->
+            "kall på sakId med gyldig token og $medlemskap skal returnere 401" {
+                withMockAuthServerAndTestApplication {
+                    autentisert(
+                        endepunkt = "/arena/innsyn/sak/15603478/detaljert",
+                        adgrupper = grupper,
+                    ).apply {
+                        status shouldBe HttpStatusCode.Unauthorized
+                    }
                 }
             }
         }
 
-        "kall med saksbehandlergruppe i claim skal returnere 200" {
-
-            withMockAuthServerAndTestApplication {
-                whenAllowAccessToPerson {
-                    autentisert(
-                        endepunkt = "/arena/innsyn/sak/15603478/detaljert",
-                    ).apply {
-                        status shouldBe HttpStatusCode.OK
+        listOf(TestApplication.SAKSBEHANDLER_GRUPPE, TestApplication.LES_GRUPPE).forEach { gruppe ->
+            "kall på sakId med kun $gruppe skal returnere 200 når StPeter gir persontilgang" {
+                withMockAuthServerAndTestApplication {
+                    whenAllowAccessToPerson {
+                        autentisert(
+                            endepunkt = "/arena/innsyn/sak/15603478/detaljert",
+                            adgrupper = listOf(gruppe),
+                        ).apply {
+                            status shouldBe HttpStatusCode.OK
+                        }
                     }
                 }
             }

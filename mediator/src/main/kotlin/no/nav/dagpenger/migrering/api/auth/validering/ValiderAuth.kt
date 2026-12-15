@@ -1,4 +1,4 @@
-package no.nav.dagpenger.mediator.api.auth.validering
+package no.nav.dagpenger.migrering.api.auth.validering
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.ktor.server.auth.jwt.JWTAuthenticationProvider
@@ -9,7 +9,7 @@ import no.nav.dagpenger.mediator.api.auth.saksbehandlerApp
 private val logger = KotlinLogging.logger { }
 
 internal fun JWTAuthenticationProvider.Config.autoriser(
-    saksbehandlerGruppe: String,
+    saksbehandlerGruppe: List<String>,
     apperMedTilgang: List<String>,
 ) {
     validate { jwtClaims: JWTCredential ->
@@ -21,7 +21,7 @@ internal fun JWTAuthenticationProvider.Config.autoriser(
             }
 
             else -> {
-                jwtClaims.tilgangsjekkForSaksbehandler(ADGruppe = saksbehandlerGruppe)
+                jwtClaims.tilgangsjekkForSaksbehandler(saksbehandlerGruppe)
             }
         }
         JWTPrincipal(jwtClaims.payload)
@@ -37,12 +37,12 @@ private fun JWTCredential.tilgangsjekkForMaskinToken(apper: List<String>) =
         }
     }
 
-private fun JWTCredential.tilgangsjekkForSaksbehandler(ADGruppe: String) =
+private fun JWTCredential.tilgangsjekkForSaksbehandler(tillatteGrupper: List<String>) {
+    val brukerGrupper = this.payload.claims["groups"]?.asList(String::class.java) ?: emptyList()
     require(
-        this.payload.claims["groups"]
-            ?.asList(String::class.java)
-            ?.contains(ADGruppe) ?: false,
+        brukerGrupper.any { it in tillatteGrupper },
     ) { "Mangler tilgang" }
+}
 
 internal fun JWTAuthenticationProvider.Config.autoriserAdminTilgang(adminGrupper: List<String>) {
     validate { jwtClaims: JWTCredential ->
