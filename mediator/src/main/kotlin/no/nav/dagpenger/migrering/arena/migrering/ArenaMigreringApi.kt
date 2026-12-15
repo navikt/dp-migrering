@@ -1,6 +1,7 @@
 package no.nav.dagpenger.migrering.arena.migrering
 
 import com.github.navikt.tbd_libs.rapids_and_rivers.toUUID
+import io.github.oshai.kotlinlogging.KotlinLogging
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCallPipeline
@@ -37,6 +38,8 @@ import no.nav.dagpenger.migrering.arena.migrering.opplysninger.Opplysninger.prod
 import no.nav.dagpenger.migrering.konfigurasjon.Feature
 import no.nav.dagpenger.migrering.konfigurasjon.unleash
 import java.util.UUID
+
+private val logger = KotlinLogging.logger { }
 
 internal fun Migrering.tilResponse(): StartMigreringResponse =
     StartMigreringResponse(
@@ -328,8 +331,10 @@ internal fun Application.arenaMigreringApi(
                 get("/sak/utvalg") {
                     val antall = call.request.queryParameters["limit"]?.toIntOrNull() ?: 100
                     withContext(Dispatchers.IO) {
+                        logger.info { "Henter migreringsutvalg for $antall saker" }
                         migreringMediator.hentMigreringsutvalg(antall)
                     }.let { migreringsutvalg ->
+                        logger.info { "Ferdig med å hente migreringsutvalg for ${migreringsutvalg.size} saker" }
                         call.respond(
                             HttpStatusCode.OK,
                             migreringsutvalg.map {
