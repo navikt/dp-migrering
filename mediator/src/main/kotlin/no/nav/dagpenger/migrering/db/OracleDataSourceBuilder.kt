@@ -31,7 +31,7 @@ internal class OracleDataSourceBuilder {
             keepaliveTime = 2.minutes.inWholeMilliseconds
             // Default 30 minutter
             maxLifetime = 30.minutes.inWholeMilliseconds
-            leakDetectionThreshold = 10.seconds.inWholeMilliseconds
+            leakDetectionThreshold = 30.seconds.inWholeMilliseconds
             metricRegistry =
                 PrometheusMeterRegistry(
                     PrometheusConfig.DEFAULT,
