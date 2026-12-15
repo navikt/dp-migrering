@@ -89,18 +89,23 @@ paths:
       summary: Strømmer lagrede hendelser for én migrering
       description: |
         Krever saksbehandlergruppe og tilgang til personen i StPeter.
-        Hendelser sendes i stigende database-ID. `id` er database-ID-en, og `data`
-        inneholder `id`, `hendelse`, `tidspunkt` og `opprinnelse`.
+        Hendelser sendes etter tidspunkt, med stigende database-ID ved likt tidspunkt.
+        `id` er database-ID-en. `data` inneholder `id`, `hendelse`, `tidspunkt`
+        og `opprinnelse`.
         Ved en lagret statusendring sender strømmen `event: migrering_status_endret`
         og legger den nye `status`-verdien i `data`. Andre lagrede hendelser
         sendes som `event: message`.
-        Uten cursor sendes historikken fra starten. Ved gjenoppkobling sendes bare
-        hendelser med ID større enn cursor. `Last-Event-ID` har forrang over `since`.
+        Uten cursor, eller med cursor `0`, starter strømmen fra begynnelsen.
+        Ved gjenoppkobling fortsetter strømmen etter hendelsen cursoren peker på.
+        Cursoren må være en hendelses-ID fra samme migrering. Hvis ID-en ikke finnes
+        der, sender strømmen ingen hendelser. `Last-Event-ID` har forrang over `since`.
+        Hvis en hendelse lagres etter at strømmen har passert hendelsens tidspunkt
+        og ID, kommer den ikke med før klienten leser historikken fra før hendelsen.
         Strømmen sender `event: ping` med `data: {}` etter 20 sekunder uten hendelser.
         Etter 15 minutter, eller før token utløper, sendes `event: close` med
         `data: {"reason":"reauth"}`. Klienten må da hente et nytt token og koble til
-        med siste mottatte hendelses-ID. Hendelser hentes i puljer på 10, med
-        to sekunders pause når det ikke finnes nye hendelser.
+        med siste mottatte hendelses-ID. Strømmen venter to sekunder før neste
+        oppslag når det ikke finnes flere hendelser etter cursoren.
         Bruk en SSE-klient som kan sende Authorization-header.
       tags:
         - Arena migrering

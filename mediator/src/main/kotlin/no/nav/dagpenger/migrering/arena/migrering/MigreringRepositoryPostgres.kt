@@ -537,8 +537,16 @@ class MigreringRepositoryPostgres(
                                m.sak_id, m.initiert_av
                         FROM migrering_hendelse h
                         JOIN migrering m ON m.migrering_id = h.migrering_id
-                        WHERE h.migrering_id = :migrering_id AND h.id > :last_event_id
-                        ORDER BY h.id, h.tidspunkt
+                        WHERE h.migrering_id = :migrering_id
+                          AND (
+                            :last_event_id = 0
+                            OR (h.tidspunkt, h.id) > (
+                                SELECT c.tidspunkt, c.id
+                                FROM migrering_hendelse c
+                                WHERE c.migrering_id = :migrering_id AND c.id = :last_event_id
+                            )
+                          )
+                        ORDER BY h.tidspunkt, h.id
                         LIMIT :limit
                         """.trimIndent(),
                     paramMap = mapOf("migrering_id" to migreringId, "last_event_id" to lastEventId, "limit" to limit),

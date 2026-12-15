@@ -82,7 +82,7 @@ private suspend fun ServerSSESession.sendNyeInnslag(
 ): Long {
     var nyCursor = cursor
     innslag.forEach { innslag ->
-        check(innslag.id > nyCursor) { "SSE-hendelser må ha stigende ID" }
+        check(innslag.id != nyCursor) { "SSE-kilden må gå videre fra gjeldende cursor" }
         send(
             ServerSentEvent(
                 data = innslag.data,

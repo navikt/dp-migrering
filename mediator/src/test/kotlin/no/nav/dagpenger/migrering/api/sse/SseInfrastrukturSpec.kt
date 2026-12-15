@@ -28,7 +28,7 @@ import kotlin.time.TestTimeSource
 
 class SseInfrastrukturSpec :
     StringSpec({
-        "sender hendelser i rekkefølge og bruker siste sendte ID ved neste henting" {
+        "sender hendelser i kildens rekkefølge selv når neste ID er lavere" {
             val cursors = mutableListOf<Long>()
             testApplication {
                 application {
@@ -41,8 +41,8 @@ class SseInfrastrukturSpec :
                                     hentInnslag = { cursor ->
                                         cursors.add(cursor)
                                         when (cursor) {
-                                            0L -> listOf(SseInnslag(2, "startet", """{"status":"startet"}"""))
-                                            2L -> listOf(SseInnslag(5, "opprettet", """{"status":"opprettet"}"""))
+                                            0L -> listOf(SseInnslag(5, "startet", """{"status":"startet"}"""))
+                                            5L -> listOf(SseInnslag(2, "opprettet", """{"status":"opprettet"}"""))
                                             else -> emptyList()
                                         }
                                     },
@@ -58,10 +58,10 @@ class SseInfrastrukturSpec :
                 response.headers["Cache-Control"] shouldBe "no-store"
                 response.headers["X-Accel-Buffering"] shouldBe "no"
                 response.bodyAsText().replace("\r\n", "\n") shouldBe
-                    "event: startet\ndata: {\"status\":\"startet\"}\nid: 2\n\n" +
-                    "event: opprettet\ndata: {\"status\":\"opprettet\"}\nid: 5\n\n" +
+                    "event: startet\ndata: {\"status\":\"startet\"}\nid: 5\n\n" +
+                    "event: opprettet\ndata: {\"status\":\"opprettet\"}\nid: 2\n\n" +
                     "event: close\ndata: {\"reason\":\"reauth\"}\n\n"
-                cursors shouldBe listOf(0L, 2L, 5L)
+                cursors shouldBe listOf(0L, 5L, 2L)
             }
         }
 

@@ -631,12 +631,13 @@ class MigreringRepositoryPostgresSpec :
             }
         }
 
-        "henter hendelser sidevis i ID-rekkefølge og bare for valgt migrering" {
+        "henter hendelser sidevis etter tidspunkt og ID for valgt migrering" {
             val migrering = nyMigrering()
             val annenMigrering = nyMigrering()
             repository.lagreMigrering(migrering)
             repository.lagreMigrering(annenMigrering)
             val meldingIder = List(3) { UUID.randomUUID() }
+            val tidspunkt = LocalDateTime.now().withNano(0)
             meldingIder.forEachIndexed { index, meldingId ->
                 repository.lagreMigreringHendelse(
                     migrering.migreringId,
@@ -645,7 +646,7 @@ class MigreringRepositoryPostgresSpec :
                     ident = migrering.ident,
                     jsonData = """{"nummer":$index}""",
                     opprinnelse = "Intern",
-                    tidspunkt = LocalDateTime.now(),
+                    tidspunkt = if (index == 0) tidspunkt.plusDays(1) else tidspunkt,
                 )
                 repository.lagreMigreringHendelse(
                     migreringId = annenMigrering.migreringId,
@@ -654,37 +655,31 @@ class MigreringRepositoryPostgresSpec :
                     ident = annenMigrering.ident,
                     jsonData = "{}",
                     opprinnelse = "Ekstern",
-                    tidspunkt = LocalDateTime.now(),
-                )
-            }
-            databaseSession.session { session ->
-                session.run(
-                    queryOf(
-                        "UPDATE migrering_hendelse SET tidspunkt = NOW() + INTERVAL '1 day' WHERE melding_id = :melding_id",
-                        mapOf("melding_id" to meldingIder.first()),
-                    ).asUpdate,
+                    tidspunkt = tidspunkt,
                 )
             }
 
-            val førsteSide = repository.migreringHendelser(migrering.migreringId, lastEventId = 0, limit = 2)
-            førsteSide.map { it.meldingId } shouldBe meldingIder.take(2)
-            førsteSide.map { it.id } shouldBe førsteSide.map { it.id }.sorted()
-            førsteSide.first().apply {
+            val førsteSide = repository.migreringHendelser(migrering.migreringId, lastEventId = 0, limit = 1).single()
+            førsteSide.apply {
+                meldingId shouldBe meldingIder[1]
                 migreringId shouldBe migrering.migreringId
                 sakId shouldBe migrering.sakId
                 initiertAv shouldBe migrering.initiertAv
-                hendelse shouldBe "hendelse_0"
+                hendelse shouldBe "hendelse_1"
                 opprinnelse shouldBe "Intern"
             }
 
             val sisteSide =
-                repository.migreringHendelser(migrering.migreringId, lastEventId = førsteSide.last().id, limit = 2)
-            sisteSide.map { it.meldingId } shouldBe meldingIder.takeLast(1)
+                repository.migreringHendelser(migrering.migreringId, lastEventId = førsteSide.id, limit = 2)
+            sisteSide.map { it.meldingId } shouldBe listOf(meldingIder[2], meldingIder[0])
             repository.migreringHendelser(
                 migrering.migreringId,
-                lastEventId = sisteSide.single().id,
+                lastEventId = sisteSide.last().id,
                 limit = 2,
             ) shouldBe emptyList()
+
+            val cursorFraAnnenMigrering = repository.migreringHendelser(annenMigrering.migreringId, limit = 1).single().id
+            repository.migreringHendelser(migrering.migreringId, lastEventId = cursorFraAnnenMigrering) shouldBe emptyList()
             repository.migreringHendelser(UUID.randomUUID()) shouldBe emptyList()
         }
 
