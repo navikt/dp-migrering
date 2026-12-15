@@ -520,6 +520,44 @@ class ArenaMigreringOracleRepository(
         sakId: Int?,
         antall: Int?,
         dev: Boolean,
+    ): List<ArenaMigreringsutvalg> =
+        if (dev) {
+            hentMigreringsutvalgForDev(sakId, antall, true)
+        } else {
+            hentMigreringsutvalgForProd(sakId, antall)
+        }
+
+    private fun hentMigreringsutvalgForProd(
+        sakId: Int?,
+        antall: Int?,
+    ): List<ArenaMigreringsutvalg> =
+        select(
+            // language=oracle
+            """
+            SELECT sak_id
+                 , TRUNC(SYSDATE, 'IW') migrering_dato
+                 , objekt_id person_id
+            FROM   sak
+            WHERE  sak_id IN (
+              15640789,15658914,15127481,16017022,15986171,16063798,15942256,15559010,15506493,15736614
+             ,15131323,15872853,16003675,15225550,15915056,15495453,15800569,15615495,15480638,16055211
+             ,15892293,15323571,15914938,15939963,15910757,15965983,15531798,15598046,15618041,15942566
+             ,15400918,15408143,15584219,15149204,15732150,16001868,15902534,15027890,16034101,15619899
+             ,15476610,15621960,16004415,15860114,15305321,15429037,15054941,16008072,15817661,15461053
+            )
+            """.trimIndent(),
+        ) { row ->
+            ArenaMigreringsutvalg(
+                sakId = row.int("sak_id"),
+                personId = row.int("person_id"),
+                migreringsDato = row.localDate("migrering_dato"),
+            )
+        }
+
+    fun hentMigreringsutvalgForDev(
+        sakId: Int?,
+        antall: Int?,
+        dev: Boolean,
     ): List<ArenaMigreringsutvalg> {
         val sakFilter = if (sakId != null) "AND sak.sak_id = :sakId" else ""
         val parametere =
