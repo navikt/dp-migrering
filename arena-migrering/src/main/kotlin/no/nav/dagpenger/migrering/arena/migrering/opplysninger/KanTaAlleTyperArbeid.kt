@@ -38,7 +38,7 @@ class KanTaAlleTyperArbeid : BoolskOpplysningProdusent {
             }
 
             else -> {
-                null
+                true
             }
         }
 }

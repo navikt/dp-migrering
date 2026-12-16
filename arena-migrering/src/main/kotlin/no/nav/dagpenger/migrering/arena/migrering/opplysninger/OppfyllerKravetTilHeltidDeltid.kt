@@ -37,7 +37,7 @@ class OppfyllerKravetTilHeltidDeltid : BoolskOpplysningProdusent {
             }
 
             else -> {
-                null
+                true
             }
         }
 }

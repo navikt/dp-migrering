@@ -38,7 +38,7 @@ class KanJobbeIHeleNorge : BoolskOpplysningProdusent {
             }
 
             else -> {
-                null
+                true
             }
         }
 }

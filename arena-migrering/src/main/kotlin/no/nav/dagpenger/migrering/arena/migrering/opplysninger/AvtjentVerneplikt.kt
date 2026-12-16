@@ -38,7 +38,7 @@ class AvtjentVerneplikt : BoolskOpplysningProdusent {
             }
 
             else -> {
-                null
+                false
             }
         }
 }
