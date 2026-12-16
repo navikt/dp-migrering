@@ -38,7 +38,7 @@ class VilligTilABytteYrke : BoolskOpplysningProdusent {
             }
 
             else -> {
-                null
+                true
             }
         }
 }
