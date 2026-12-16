@@ -37,7 +37,7 @@ class OppfyllerKravetTilMobilitet : BoolskOpplysningProdusent {
             }
 
             else -> {
-                null
+                true
             }
         }
 }

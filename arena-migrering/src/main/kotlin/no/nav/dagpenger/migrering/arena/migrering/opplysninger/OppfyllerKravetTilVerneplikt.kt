@@ -29,6 +29,6 @@ class OppfyllerKravetTilVerneplikt : BoolskOpplysningProdusent {
         when (verdi) {
             "J" -> true
             "N" -> false
-            else -> null
+            else -> false
         }
 }

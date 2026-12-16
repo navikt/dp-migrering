@@ -37,7 +37,7 @@ class OppfyllerKravetTilMinsteinntekt : BoolskOpplysningProdusent {
             }
 
             else -> {
-                null
+                true
             }
         }
 }

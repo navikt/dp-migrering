@@ -36,7 +36,7 @@ class OppfyllerKravetTilArbeidsfor : BoolskOpplysningProdusent {
             }
 
             else -> {
-                null
+                true
             }
         }
 }
