@@ -38,7 +38,7 @@ class KanJobbeHeltidOgDelti : BoolskOpplysningProdusent {
             }
 
             else -> {
-                null
+                true
             }
         }
 }
