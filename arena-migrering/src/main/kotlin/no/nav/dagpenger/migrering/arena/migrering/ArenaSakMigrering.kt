@@ -85,6 +85,7 @@ data class ArenaSakMigrering(
         val kode: String,
         val verdi: String,
         val gyldigFra: LocalDate,
+        val gyldigTil: LocalDate?,
     )
 
     data class ArenaForbruksdatoMigrering(

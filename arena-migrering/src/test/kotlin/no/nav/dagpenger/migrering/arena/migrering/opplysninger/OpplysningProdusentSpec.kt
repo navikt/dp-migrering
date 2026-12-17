@@ -109,7 +109,7 @@ class OpplysningProdusentSpec :
             every { sak.vedtakfakta } returns
                 listOfNotNull(kode?.let { ArenaSakMigrering.ArenaVedtakfaktaMigrering(it, verdi, dato) })
             every { sak.grunnbelop } returns
-                listOfNotNull(kode?.let { ArenaSakMigrering.ArenaSatsMigrering(it, verdi, dato) })
+                listOfNotNull(kode?.let { ArenaSakMigrering.ArenaSatsMigrering(it, verdi, dato, dato) })
             every { sak.gjenstaendeTeller } returns
                 listOfNotNull(
                     kode?.let { ArenaSakMigrering.ArenaGjenstaendeTellerMigrering("GJENTELLER", it, verdi, dato) },

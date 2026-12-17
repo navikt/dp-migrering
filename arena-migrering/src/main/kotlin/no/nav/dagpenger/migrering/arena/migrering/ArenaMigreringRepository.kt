@@ -68,7 +68,7 @@ interface ArenaMigreringRepository {
             initiellTeller = hentInitiellTeller(sakId),
             aktfase = hentAktfase(sakId),
             sisteVilkaarVurdering = hentSisteVilkaarvurdering(sakId, kunSisteVilkaar),
-            grunnbelop = hentGrunnbelop(migreringTidspunkt),
+            grunnbelop = hentGrunnbelop(),
             sisteForbruksdato = hentSisteForbruksdato(sakId),
         )
 
@@ -80,7 +80,7 @@ interface ArenaMigreringRepository {
 
     fun hentAktfase(sakId: Int): List<ArenaSakMigrering.ArenaAktfaseMigrering>
 
-    fun hentGrunnbelop(migreringTidspunkt: LocalDateTime): List<ArenaSakMigrering.ArenaSatsMigrering>
+    fun hentGrunnbelop(): List<ArenaSakMigrering.ArenaSatsMigrering>
 
     fun hentMigreringsutvalg(
         sakId: Int? = null,
