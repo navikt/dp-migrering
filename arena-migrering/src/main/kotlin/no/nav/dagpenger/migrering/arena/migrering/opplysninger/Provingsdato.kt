@@ -23,9 +23,8 @@ class Provingsdato : DatoOpplysningProdusent {
 
         return Opplysning(
             navn = opplysningsNavn,
-            verdi = kontekst.opprettetTidspunkt.toLocalDate(),
-//            verdi = opplysning?.verdi?.let { LocalDate.parse(it, datoFormat) } ?: kontekst.opprettetTidspunkt.toLocalDate(),
-            gyldigFraOgMed = kontekst.opprettetTidspunkt.toLocalDate(),
+            verdi = opplysning?.verdi?.let { LocalDate.parse(it, datoFormat) } ?: kontekst.opprettetTidspunkt.toLocalDate(),
+            gyldigFraOgMed = opplysning?.gyldigFra ?: kontekst.opprettetTidspunkt.toLocalDate(),
             uuid = opplysningsId,
         )
     }
