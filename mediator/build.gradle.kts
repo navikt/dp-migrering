@@ -34,7 +34,7 @@ dependencies {
     implementation("io.prometheus:prometheus-metrics-core:1.10.0")
     implementation("io.micrometer:micrometer-registry-prometheus:1.18.1")
     implementation("org.slf4j:slf4j-api:2.0.20")
-    implementation("ch.qos.logback:logback-classic:1.6.9")
+    implementation("ch.qos.logback:logback-classic:1.6.10")
     implementation("io.ktor:ktor-server-sse:${libs.versions.ktor.get()}")
     implementation("no.nav.dagpenger:oauth2-klient:$dpBibliotekerVersion")
 

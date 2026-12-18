@@ -9,7 +9,7 @@ dependencies {
     implementation("tools.jackson.module:jackson-module-blackbird:${libs.versions.jackson.get()}")
     implementation(libs.kotlin.logging)
     implementation("org.slf4j:slf4j-api:2.0.20")
-    implementation("ch.qos.logback:logback-classic:1.6.9")
+    implementation("ch.qos.logback:logback-classic:1.6.10")
     implementation("net.logstash.logback:logstash-logback-encoder:9.0")
 
     api("io.getunleash:unleash-client-java:12.3.3")
