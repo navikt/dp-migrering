@@ -64,7 +64,7 @@ dependencies {
     testImplementation("io.kotest:kotest-runner-junit5:${libs.versions.kotest.get()}")
     testImplementation("org.testcontainers:testcontainers-oracle-free:2.0.5")
     testImplementation(libs.bundles.postgres.test)
-    testImplementation("no.nav.dagpenger:stpeter-plugin-test:2026.11.19-18.47.94546ad11953")
+    testImplementation("no.nav.dagpenger:stpeter-plugin-test:2026.12.17-18.54.69565d2cc9be")
     testRuntimeOnly("org.flywaydb:flyway-database-oracle:13.15.0")
 }
 
