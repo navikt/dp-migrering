@@ -2,6 +2,14 @@ package no.nav.dagpenger.migrering.arena.migrering
 
 import no.nav.dagpenger.inntekt.v1.Inntekt
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+
+// Finner beregningsdato og bruker denne for å finne grunnbeløp. Måtte trekkes ut pga dette.
+private val beregningsdatoFormat = DateTimeFormatter.ofPattern("dd-MM-yyyy")
+
+internal fun List<ArenaSakMigrering.ArenaVedtakfaktaMigrering>.finnFaktaBeregningsdato() = firstOrNull { it.kode == "DPBERDATO" }
+
+internal fun ArenaSakMigrering.ArenaVedtakfaktaMigrering.hentetBeregningsdato(): LocalDate = LocalDate.parse(verdi, beregningsdatoFormat)
 
 data class ArenaSakMigrering(
     val vilkaarsVurderinger: List<ArenaVilkaarMigrering>,

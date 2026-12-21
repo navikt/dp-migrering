@@ -6,6 +6,7 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import no.nav.dagpenger.inntekt.v1.Inntekt
 import no.nav.dagpenger.migrering.arena.migrering.opplysninger.verdier.InntektV1
 import no.nav.dagpenger.migrering.objectMapper
+import java.time.LocalDate
 import javax.sql.DataSource
 
 class ArenaMigreringOracleRepository(
@@ -440,7 +441,7 @@ class ArenaMigreringOracleRepository(
             )
         }
 
-    override fun hentGrunnbelop(): List<ArenaSakMigrering.ArenaSatsMigrering> =
+    override fun hentGrunnbelop(beregningsdato: LocalDate): List<ArenaSakMigrering.ArenaSatsMigrering> =
         select(
             // language=oracle
             """
@@ -450,13 +451,17 @@ class ArenaMigreringOracleRepository(
                      , sats.dato_til         AS dato_til
                 FROM   sats
                 WHERE  sats.satskode = 'G'
+                AND    :beregningsdato BETWEEN sats.dato_fra AND NVL( sats.dato_til, :beregningsdato )
             """.trimIndent(),
+            mapOf(
+                "beregningsdato" to beregningsdato,
+            ),
         ) { row ->
             ArenaSakMigrering.ArenaSatsMigrering(
                 kode = row.string("kolonne"),
                 verdi = row.string("verdi"),
                 gyldigFra = row.localDate("dato_fra"),
-                gyldigTil = row.localDate("dato_til"),
+                gyldigTil = row.localDateOrNull("dato_til"),
             )
         }
 

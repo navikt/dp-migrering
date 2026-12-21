@@ -1,8 +1,9 @@
 package no.nav.dagpenger.migrering.arena.migrering.opplysninger
 
 import no.nav.dagpenger.migrering.arena.migrering.MigreringsKontekst
+import no.nav.dagpenger.migrering.arena.migrering.finnFaktaBeregningsdato
+import no.nav.dagpenger.migrering.arena.migrering.hentetBeregningsdato
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import java.util.UUID
 
 // Arena: dp-behandling setter dette fra migreringsdato
@@ -14,8 +15,9 @@ class Provingsdato : DatoOpplysningProdusent {
     override val opplysningsNavn: String = "Prøvingsdato"
 
     override suspend fun produser(kontekst: MigreringsKontekst): Opplysning<LocalDate> {
-        val datoFormat = DateTimeFormatter.ofPattern("dd-MM-yyyy")
-        val opplysning = kontekst.sakTilMigrering.vedtakfakta.firstOrNull { it.kode == "DPBERDATO" }
+        // beregningsdato er satt i ArenaSakMigrering ved migreringstidspunkt
+        // Migreringstidspunkt settes som default.
+        val opplysning = kontekst.sakTilMigrering.vedtakfakta.finnFaktaBeregningsdato()
 
         if (opplysning == null) {
             vedManglendeOpplysning()
@@ -23,7 +25,7 @@ class Provingsdato : DatoOpplysningProdusent {
 
         return Opplysning(
             navn = opplysningsNavn,
-            verdi = opplysning?.verdi?.let { LocalDate.parse(it, datoFormat) } ?: kontekst.opprettetTidspunkt.toLocalDate(),
+            verdi = opplysning?.hentetBeregningsdato() ?: kontekst.opprettetTidspunkt.toLocalDate(),
             gyldigFraOgMed = opplysning?.gyldigFra ?: kontekst.opprettetTidspunkt.toLocalDate(),
             uuid = opplysningsId,
         )

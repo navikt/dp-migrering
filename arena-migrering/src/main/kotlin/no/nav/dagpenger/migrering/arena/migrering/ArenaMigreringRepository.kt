@@ -7,6 +7,7 @@ import kotliquery.Session
 import kotliquery.queryOf
 import kotliquery.sessionOf
 import no.nav.dagpenger.migrering.arena.migrering.opplysninger.verdier.InntektV1
+import java.time.LocalDate
 import java.time.LocalDateTime
 import javax.sql.DataSource
 
@@ -54,10 +55,14 @@ interface ArenaMigreringRepository {
     suspend fun hentSakTilMigrering(
         sakId: Int,
         migreringTidspunkt: LocalDateTime,
-    ): ArenaSakMigrering =
-        ArenaSakMigrering(
+    ): ArenaSakMigrering {
+        // Har trukket ut hentVedtakfakta for å finne beregningsdato. Denne er parameter for å finne riktig grunnbeløp direkte i sql.
+        val vedtakfakta = hentVedtakfakta(sakId)
+        val beregningsdato = vedtakfakta.finnFaktaBeregningsdato()?.hentetBeregningsdato() ?: migreringTidspunkt.toLocalDate()
+
+        return ArenaSakMigrering(
             vilkaarsVurderinger = hentVilkaarvurdering(sakId, kunSisteVilkaar),
-            vedtakfakta = hentVedtakfakta(sakId),
+            vedtakfakta = vedtakfakta,
             personopplysninger = hentPersonInfo(sakId),
             personFodselsdatoMigrering = hentFodselsdatoPerson(sakId),
             tidsbegrensetVedtak = emptyList(),
@@ -68,9 +73,10 @@ interface ArenaMigreringRepository {
             initiellTeller = hentInitiellTeller(sakId),
             aktfase = hentAktfase(sakId),
             sisteVilkaarVurdering = hentSisteVilkaarvurdering(sakId, kunSisteVilkaar),
-            grunnbelop = hentGrunnbelop(),
+            grunnbelop = hentGrunnbelop(beregningsdato),
             sisteForbruksdato = hentSisteForbruksdato(sakId),
         )
+    }
 
     fun hentIdentForSak(sakId: Int): String
 
@@ -80,7 +86,7 @@ interface ArenaMigreringRepository {
 
     fun hentAktfase(sakId: Int): List<ArenaSakMigrering.ArenaAktfaseMigrering>
 
-    fun hentGrunnbelop(): List<ArenaSakMigrering.ArenaSatsMigrering>
+    fun hentGrunnbelop(beregningsdato: LocalDate): List<ArenaSakMigrering.ArenaSatsMigrering>
 
     fun hentMigreringsutvalg(
         sakId: Int? = null,

@@ -3,8 +3,6 @@ package no.nav.dagpenger.migrering.arena.migrering.opplysninger
 import io.github.oshai.kotlinlogging.KotlinLogging
 import no.nav.dagpenger.migrering.arena.migrering.MigreringsKontekst
 import java.math.BigDecimal
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import java.util.UUID
 
 // Arena: ? vedtakfakta GRUNN ???
@@ -21,17 +19,7 @@ class Grunnbelop : PengeOpplysningProdusent {
     override val opplysningsNavn: String = "Grunnbeløp"
 
     override suspend fun produser(kontekst: MigreringsKontekst): Opplysning<BigDecimal> {
-        val datoFormat = DateTimeFormatter.ofPattern("dd-MM-yyyy")
-        val beregningsdato =
-            kontekst.sakTilMigrering.vedtakfakta.firstOrNull { it.kode == "DPBERDATO" }?.verdi?.let {
-                LocalDate.parse(it, datoFormat)
-            } ?: kontekst.opprettetTidspunkt.toLocalDate()
-        val grunnbelop =
-            kontekst.sakTilMigrering.grunnbelop.firstOrNull { grunnbelop ->
-                grunnbelop.kode == "GRUNNBELOP" &&
-                    !beregningsdato.isBefore(grunnbelop.gyldigFra) &&
-                    grunnbelop.gyldigTil?.let { !beregningsdato.isAfter(it) } ?: true
-            }
+        val grunnbelop = kontekst.sakTilMigrering.grunnbelop.firstOrNull { it.kode == "GRUNNBELOP" }
 
         if (grunnbelop == null) {
             vedManglendeOpplysning()
