@@ -557,155 +557,45 @@ class ArenaMigreringOracleRepository(
         antall: Int?,
         dev: Boolean,
     ): List<ArenaMigreringsutvalg> {
-        val sakFilter = if (sakId != null) "AND sak.sak_id = :sakId" else ""
+        val sakFilter = if (sakId != null) "AND sak_id = :sakId" else ""
+        val hoppover = 0
         val parametere =
             buildMap {
                 if (sakId != null) put("sakId", sakId)
                 put("antall", antall ?: 50)
-            }
-        val devFilter =
-            if (dev) {
-                ""
-            } else {
-                """
-                AND    EXISTS(                         -- 25
-                        SELECT 1
-                        FROM   postering
-                        WHERE  vedtak_id = vedt.vedtak_id
-                        AND    meldekort_id = meko2.meldekort_id
-                        )            
-                """.trimIndent()
+                put("hoppover", hoppover)
             }
 
         return select(
             // language=oracle
             """
-            SELECT sak.sak_id
-                 , mepe.dato_fra migrering_dato
-                 , pers.person_id
-            FROM   sak 
-            JOIN   vedtak vedt ON vedt.sak_id = sak.sak_id
-            JOIN   person pers ON pers.person_id = vedt.person_id
-            JOIN   meldekort meko ON meko.person_id = pers.person_id
-            JOIN   meldekortperiode mepe ON mepe.aar = meko.aar AND mepe.periodekode = meko.periodekode
-            WHERE  sak.sakskode = 'DAGP'
+            SELECT sak_id
+                 , migrering_dato
+                 , person_id
+            FROM   v_migrering_utvalg 
+            WHERE  1 = 1
             $sakFilter
-            AND    sak.sakstatuskode = 'AKTIV'
-            AND    pers.formidlingsgruppekode = 'ARBS'      -- 1
-            AND    pers.status_dnr = 'N'                    -- 9
-            AND    pers.landkode_statsborger = 'NO'         -- 26
-            AND    vedt.rettighetkode = 'DAGO'              -- 2, 10, 11, 12
-            AND    vedt.vedtaktypekode IN ('O', 'E', 'G')   
-            AND    vedt.utfallkode = 'JA'                   
-            AND    vedt.vedtakstatuskode = 'IVERK'          
-            AND    vedt.fra_dato <= SYSDATE                 -- 14
-            AND    vedt.til_dato IS NULL                    -- 14
-            AND    vedt.aktfasekode = 'IKKE'                -- 4, 5, 6, 7
-            AND    TRUNC(SYSDATE, 'IW') = mepe.dato_fra
-            AND    meko.beregningstatuskode = 'OPPRE'
-            AND    meko.dato_innkommet IS NULL
-            AND    NOT EXISTS(
-                      SELECT NULL
-                      FROM   meldekort
-                      WHERE  person_id = meko.person_id
-                      AND    aar = meko.aar
-                      AND    periodekode = meko.periodekode
-                      AND    meldekort_id != meko.meldekort_id
-                   )
-            AND    EXISTS(                                  -- 3, 24
-                     SELECT 1
-                     FROM   meldekort meko2
-                     JOIN   meldekortperiode mepe2 ON mepe2.aar = meko2.aar AND mepe2.periodekode = meko2.periodekode
-                     WHERE  person_id = meko.person_id
-                     AND    mepe2.dato_fra = mepe.dato_fra - 14
-                     AND    meko2.beregningstatuskode = 'FERDI'
-                     $devFilter
-                   )
-            AND    NOT EXISTS(                              -- 15
-                      SELECT NULL
-                      FROM   vedtakfakta
-                      WHERE  vedtak_id = vedt.vedtak_id
-                      AND    vedtakfaktakode IN ('VERNP3AV12', 'BERREGEL')
-                      AND    vedtakverdi IN ('J', 'VERNEPLIKT')
-                   )
-            AND    NOT EXISTS(                              -- 19
-                      SELECT NULL
-                      FROM   vedtak vedt2
-                      JOIN   vedtakfakta sank ON sank.vedtak_id = vedt2.vedtak_id AND sank.vedtakfaktakode = 'SANKLENGDE'
-                      WHERE  vedt2.vedtak_id_relatert = vedt.vedtak_id
-                      AND    vedt2.vedtaktypekode IN ('F', 'T', 'N')
-                      AND    sank.vedtakverdi > 0
-                   )
-            AND    NOT EXISTS(                              -- 22
-                      SELECT NULL
-                      FROM   vedtakfakta
-                      WHERE  vedtak_id = vedt.vedtak_id
-                      AND    vedtakfaktakode = 'SAM'
-                      AND    vedtakverdi = 'J'
-                   ) 
-            AND    NOT EXISTS(                              -- 23
-                      SELECT NULL
-                      FROM   vedtakfakta
-                      WHERE  vedtak_id = vedt.vedtak_id
-                      AND    vedtakfaktakode IN ('BARNTILL', 'BARNMSTON', 'BARNUSTON')
-                      AND    vedtakverdi > 0
-                   ) 
-            AND    NOT EXISTS(                              -- 20
-                      SELECT NULL
-                      FROM   vilkaarvurdering
-                      WHERE  vedtak_id = vedt.vedtak_id
-                      AND    vilkaarkode IN ('OATVIST', 'PATVIST')
-                      AND    vilkaarstatuskode = 'N'
-                   )
-            AND    NOT EXISTS(                              -- 16, 17
-                     SELECT NULL
-                     FROM   sak sak2
-                     WHERE  sak2.tabellnavnalias = 'PERS'
-                     AND    sak2.objekt_id = vedt.person_id
-                     AND    sak2.sakskode IN ('DAGP', 'KLAN', 'FEILUTBE')
-                     AND    sak2.sak_id != vedt.sak_id
-                     AND    EXISTS(
-                              SELECT 1
-                              FROM   vedtak
-                              WHERE  sak_id = sak2.sak_id
-                            )
-                   )
-            AND    NOT EXISTS(                              -- 8
-                     SELECT NULL
-                     FROM   vedtak
-                     WHERE  person_id = vedt.person_id
-                     AND    sak_id = vedt.sak_id
-                     AND    rettighetkode IN ('DAGO', 'PERM', 'FISK', 'LONN')
-                     AND    vedtak_id != vedt.vedtak_id
-                     AND    aktfasekode != vedt.aktfasekode
-                   )
-            AND    NOT EXISTS(                              -- 13
-                     SELECT NULL
-                     FROM   vedtak
-                     WHERE  person_id = vedt.person_id
-                     AND    sak_id = vedt.sak_id
-                     AND    rettighetkode IN ('DAGO', 'PERM', 'FISK', 'LONN')
-                     AND    vedtak_id != vedt.vedtak_id
-                     AND    rettighetkode != vedt.rettighetkode
-                   )
-            AND    NOT EXISTS(                              -- 18
-                     SELECT NULL
-                     FROM   vedtak
-                     WHERE  person_id = vedt.person_id
-                     AND    sak_id = vedt.sak_id
-                     AND    rettighetkode = 'DEKS'
-                     AND    vedtaktypekode IN ('O', 'E', 'G')
-                     AND    utfallkode = 'JA'
-                     AND    vedtakstatuskode = 'IVERK'
-                   )
-            AND    NOT EXISTS(                              -- 21 
-                     SELECT NULL
-                     FROM   vedtak vedt3
-                     JOIN   vedtakfakta fsam ON fsam.vedtak_id = vedt3.vedtak_id AND fsam.vedtakverdi = 'UKESFSAM'
-                     JOIN   vedtakfakta esam ON esam.vedtak_id = vedt3.vedtak_id AND esam.vedtakverdi = 'UKES'
-                     AND    fsam.vedtakverdi != esam.vedtakverdi
-                   )
-            AND    ROWNUM <= :antall
+            AND    formidlingsgruppekode = 'ARBS'      -- 1
+            AND    status_dnr = 'N'                    -- 9
+            AND    landkode_statsborger = 'NO'         -- 26
+            AND    rettighetkode = 'DAGO'              -- 2, 10, 11, 12
+            AND    fra_dato <= SYSDATE                 -- 14
+            AND    til_dato IS NULL                    -- 14
+            AND    aktfasekode = 'IKKE'                -- 4, 5, 6, 7
+            AND    sanksjon = 0                        -- 19
+            AND    berregel != 'VERNEPLIKT'            -- 15
+            AND    egenaregl = 'EGENANDEL'             -- 20
+            AND    sam = 'N'                           -- 22
+            AND    barnmston = 0                       -- 23
+            AND    barnuston = 0                       -- 23
+            AND    ukesfsam = ukes                     -- 21
+            AND    klage = 'N'                         -- 16
+            AND    feilutbetaling = 'N'                -- 17 
+            AND    endret_aktfase = 'N'                -- 8
+            AND    endret_rettighet = 'N'              -- 13
+            AND    eksport = 'N'                       -- 18
+            OFFSET :hoppover ROWS
+            FETCH NEXT :antall ROWS ONLY
             """.trimIndent(),
             parametere,
         ) { row ->
@@ -731,14 +621,14 @@ class ArenaMigreringOracleRepository(
             13. Har hatt endring i rettighetstype
             14. Har avsluttende løpende vedtak
             15. Gjelder verneplikt
-            16. Har hatt flere løpende dagpengesaker
-            17. Har hatt feilutbetaling
+            16. Har hatt klage i saken
+            17. Har hatt feilutbetaling i saken
             18. Har eksport av dagpenger
             19. Har sanksjon
-            20. Er rammet av streik
+            20. Har hatt ventedager i saken
             21. Har registrert andre økonomiske ytelser (innenfor og utenfor Folketrygden)
             22. Har samordnet med andre økonomiske ytelser
-            23. Har barn(etillegg)
+            23. Har barn
             24. Har levert forrige meldekort for sent
             25. Har jobbet mer enn 50% på forrige meldekort
             26. Er ikke norsk statsborger
